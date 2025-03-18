@@ -4,6 +4,8 @@ const http = require('http');
 const { Server } = require("socket.io");
 const { instrument } = require("@socket.io/admin-ui");
 const Game = require('./models/Game');
+const User = require('./models/User');
+const Word = require('./models/Word');
 
 // MONGODB SETUP
 const mongoose = require('mongoose');
@@ -44,13 +46,359 @@ mongoose.connect(MONGO_URI)
   .then(() => console.log('Connected to MongoDB'))
   .catch(err => console.error('Could not connect to MongoDB', err));
 
+// Add after your existing middleware setups
+
+// Session validation middleware
+const validateSession = async (req, res, next) => {
+  const sessionId = req.headers['x-session-id'] || req.body.sessionId;
+  
+  if (!sessionId) {
+    return next(); // No session to validate, proceed
+  }
+  
+  try {
+    // Find user with this session ID
+    const user = await User.findOne({ 
+      sessionId,
+      sessionExpires: { $gt: new Date() } // Session not expired
+    });
+    
+    if (user) {
+      // Update last seen
+      user.lastSeen = new Date();
+      await user.save();
+      
+      // Attach user to request object
+      req.user = user;
+    }
+    
+    next();
+  } catch (error) {
+    console.error('Session validation error:', error);
+    next();
+  }
+};
+
+// Apply middleware to routes that need session validation
+app.use('/api/games', validateSession);
+app.use('/api/users/:sessionId', validateSession);
+
 // ROUTES
 app.get('/api/status', (req, res) => {
     res.json({ message: 'Server is running' });
 });
 
+// User Registration API
+app.post('/api/users', async (req, res) => {
+    try {
+        const { username } = req.body;
+        if (!username || username.trim() === '') {
+            return res.status(400).json({ error: 'Username is required' });
+        }
+        
+        // Generate a session ID
+        const sessionId = Math.random().toString(36).substring(2, 15);
+        
+        // Set session expiration (7 days from now)
+        const sessionExpires = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+        
+        // Create User object using your imported model
+        const user = new User({
+            username,
+            sessionId,
+            sessionExpires,
+            lastSeen: new Date()
+        });
+        
+        await user.save();
+        res.status(201).json({ 
+            sessionId, 
+            username,
+            expiresAt: sessionExpires 
+        });
+    } catch (error) {
+        console.error('Error registering user:', error);
+        res.status(500).json({ error: 'Failed to register user' });
+    }
+});
+
+// Create Game API
+app.post('/api/games', async (req, res) => {
+    try {
+        const { username, sessionId } = req.body;
+        if (!username || !sessionId) {
+            return res.status(400).json({ error: 'Username and sessionId are required' });
+        }
+        
+        // Generate room ID
+        const roomId = Math.random().toString(36).substring(2, 8).toUpperCase();
+        
+        // Create game in database
+        const game = await createGame(roomId, username, sessionId);
+        
+        // Add to in-memory games
+        games[roomId] = {
+            roomId,
+            host: sessionId,
+            players: [{ id: sessionId, username, score: 0 }],
+            status: 'waiting',
+            currentRound: 0,
+            totalRounds: 5,
+            currentTurn: null,
+            currentWord: null,
+            guessedWords: [],
+            roundWords: []
+        };
+        
+        res.status(201).json({ 
+            roomId, 
+            game: games[roomId] 
+        });
+    } catch (error) {
+        console.error('Error creating game:', error);
+        res.status(500).json({ error: 'Failed to create game' });
+    }
+});
+
+// Join Game API
+app.post('/api/games/:roomId/join', async (req, res) => {
+    try {
+        const { roomId } = req.params;
+        const { username, sessionId } = req.body;
+        
+        if (!username || !sessionId) {
+            return res.status(400).json({ error: 'Username and sessionId are required' });
+        }
+        
+        const game = games[roomId.toUpperCase()];
+        if (!game) {
+            return res.status(404).json({ error: 'Game not found' });
+        }
+        
+        if (game.status !== 'waiting') {
+            return res.status(400).json({ error: 'Game already started' });
+        }
+        
+        // Add player to game
+        game.players.push({ id: sessionId, username, score: 0 });
+        
+        // Update in database
+        await mongoose.model('Game').findOneAndUpdate(
+            { roomId: roomId.toUpperCase() },
+            { $push: { players: { sessionId, username, score: 0 } } }
+        );
+        
+        res.json({ game });
+        
+        // Broadcast to room via Socket.IO
+        io.to(roomId.toUpperCase()).emit('player_joined', { 
+            player: { id: sessionId, username },
+            game: game
+        });
+    } catch (error) {
+        console.error('Error joining game:', error);
+        res.status(500).json({ error: 'Failed to join game' });
+    }
+});
+
+// Start Game API
+app.post('/api/games/:roomId/start', async (req, res) => {
+    try {
+        const { roomId } = req.params;
+        const { sessionId } = req.body;
+        
+        const game = games[roomId.toUpperCase()];
+        if (!game) {
+            return res.status(404).json({ error: 'Game not found' });
+        }
+        
+        if (sessionId !== game.host) {
+            return res.status(403).json({ error: 'Only host can start the game' });
+        }
+        
+        if (game.players.length < 2) {
+            return res.status(400).json({ error: 'Need at least 2 players to start' });
+        }
+        
+        // Update game status
+        game.status = 'playing';
+        game.currentRound = 1;
+        shuffleArray(game.players);
+        game.currentTurn = 0;
+        
+        // Update in database
+        await mongoose.model('Game').findOneAndUpdate(
+            { roomId: roomId.toUpperCase() },
+            { status: 'active' }
+        );
+        
+        res.json({ game, activePlayer: game.players[game.currentTurn] });
+        
+        // Broadcast via Socket.IO
+        io.to(roomId.toUpperCase()).emit('game_started', { 
+            game,
+            activePlayer: game.players[game.currentTurn]
+        });
+    } catch (error) {
+        console.error('Error starting game:', error);
+        res.status(500).json({ error: 'Failed to start game' });
+    }
+});
+
+// After fetching a game from MongoDB, convert it to the client format
+function convertDbGameToClientFormat(dbGame) {
+  const clientGame = dbGame.toObject();
+  clientGame.players = clientGame.players.map(player => ({
+    id: player.sessionId,
+    username: player.username,
+    score: player.score
+  }));
+  return clientGame;
+}
+
+// Get Game Status API
+app.get('/api/games/:roomId', async (req, res) => {
+  try {
+    const { roomId } = req.params;
+    const game = games[roomId.toUpperCase()];
+    
+    if (!game) {
+      // Try to find in database
+      const dbGame = await Game.findOne({ roomId: roomId.toUpperCase() });
+      if (!dbGame) {
+        return res.status(404).json({ error: 'Game not found' });
+      }
+      return res.json({ game: convertDbGameToClientFormat(dbGame) });
+    }
+    
+    res.json({ game });
+  } catch (error) {
+    console.error('Error fetching game:', error);
+    res.status(500).json({ error: 'Failed to get game details' });
+  }
+});
+
+// Get User Stats API
+app.get('/api/users/:sessionId/stats', async (req, res) => {
+    try {
+        const { sessionId } = req.params;
+        
+        // Use the imported User model
+        const user = await User.findOne({ sessionId });
+        
+        if (!user) {
+            return res.status(404).json({ error: 'User not found' });
+        }
+        
+        res.json({ stats: user.stats });
+    } catch (error) {
+        console.error('Error fetching user stats:', error);
+        res.status(500).json({ error: 'Failed to get user stats' });
+    }
+});
+
+// Add this endpoint after your other API endpoints
+
+// Get Leaderboard API
+app.get('/api/leaderboard', async (req, res) => {
+    try {
+        // Query for users with highest scores
+        // Sort by gamesWon (descending), then by averageScore (descending)
+        const users = await User.find({})
+            .sort({ 'stats.gamesWon': -1, 'stats.averageScore': -1 })
+            .limit(10) // Limit to top 10 players
+            .select('username stats.gamesPlayed stats.gamesWon stats.averageScore stats.bestScore');
+        
+        // Format the response
+        const leaderboard = users.map(user => ({
+            username: user.username,
+            gamesPlayed: user.stats.gamesPlayed,
+            gamesWon: user.stats.gamesWon,
+            averageScore: user.stats.averageScore,
+            bestScore: user.stats.bestScore
+        }));
+        
+        res.json({ leaderboard });
+    } catch (error) {
+        console.error('Error fetching leaderboard:', error);
+        res.status(500).json({ error: 'Failed to get leaderboard data' });
+    }
+});
+
+// Add this new endpoint
+
+// Verify Session API
+app.get('/api/sessions/verify', async (req, res) => {
+    try {
+        const sessionId = req.headers['x-session-id'];
+        
+        if (!sessionId) {
+            return res.status(401).json({ valid: false, error: 'No session ID provided' });
+        }
+        
+        const user = await User.findOne({ 
+            sessionId,
+            sessionExpires: { $gt: new Date() } // Session not expired
+        });
+        
+        if (!user) {
+            return res.status(401).json({ valid: false, error: 'Invalid or expired session' });
+        }
+        
+        // Update last seen
+        user.lastSeen = new Date();
+        await user.save();
+        
+        res.json({ 
+            valid: true, 
+            username: user.username,
+            sessionId: user.sessionId,
+            expiresAt: user.sessionExpires
+        });
+    } catch (error) {
+        console.error('Error verifying session:', error);
+        res.status(500).json({ valid: false, error: 'Failed to verify session' });
+    }
+});
+
 //temporary storage for games, use mongodb later
 const games = {};
+
+// Add before your Socket.IO event handlers
+
+// Socket.IO session middleware
+io.use(async (socket, next) => {
+  try {
+    const sessionId = socket.handshake.auth.sessionId;
+    
+    if (sessionId) {
+      // Find user with this session ID
+      const user = await User.findOne({ 
+        sessionId,
+        sessionExpires: { $gt: new Date() } // Session not expired
+      });
+      
+      if (user) {
+        // Update last seen
+        user.lastSeen = new Date();
+        await user.save();
+        
+        // Attach user data to socket
+        socket.data.user = user;
+        socket.data.sessionId = sessionId;
+        socket.data.username = user.username;
+        
+        return next();
+      }
+    }
+    
+    // No session validation needed for new connections
+    next();
+  } catch (error) {
+    console.error('Socket session middleware error:', error);
+    next();
+  }
+});
 
 // SETTING UP Socket.io EVENTS
 io.on('connection', (socket) => {
@@ -316,6 +664,32 @@ io.on('connection', (socket) => {
         }
       });
     });
+
+    // Add to your Socket.IO event handlers
+
+    socket.on('user_connected', async ({ sessionId, username }) => {
+      try {
+        // Find user with this session ID
+        const user = await User.findOne({ sessionId });
+        
+        if (user) {
+          // Store session data in socket
+          socket.data.sessionId = sessionId;
+          socket.data.username = username;
+          
+          // Update lastSeen timestamp
+          user.lastSeen = new Date();
+          await user.save();
+          
+          console.log(`User reconnected: ${username} (${sessionId})`);
+        } else {
+          // Invalid session
+          socket.emit('session_expired', { message: 'Your session has expired. Please log in again.' });
+        }
+      } catch (error) {
+        console.error('Error validating user session:', error);
+      }
+    });
 });
 
 // HELPER FUNCTIONS
@@ -381,11 +755,19 @@ function endGame(game, roomId) {
   }, 5 * 60 * 1000); // Keep for 5 minutes
 }
 
-//USING MODEL IN SERVER
+//USING GAME MODEL IN SERVER
 const createGame = async (roomId, hostUsername, hostSessionId) => {
     const game = new Game({
       roomId,
-      players: [{ sessionId: hostSessionId, username: hostUsername, score: 0 }]
+      host: hostSessionId,
+      players: [{ sessionId: hostSessionId, username: hostUsername, score: 0 }],
+      status: 'waiting',
+      currentRound: 0,
+      totalRounds: 5,
+      currentTurn: null,
+      currentWord: null,
+      guessedWords: [],
+      roundWords: []
     });
     
     await game.save();

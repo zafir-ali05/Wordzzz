@@ -1,6 +1,5 @@
 const mongoose = require('mongoose');
 
-
 const UserSchema = new mongoose.Schema({
     username: {
       type: String,
@@ -24,8 +23,14 @@ const UserSchema = new mongoose.Schema({
       type: Date,
       default: Date.now
     },
+    sessionExpires: {
+        type: Date,
+        default: () => new Date(Date().now + 24 * 60 * 60 * 1000)
+    },
     createdAt: {
       type: Date,
       default: Date.now
     }
   });
+
+  module.exports = mongoose.model('User', UserSchema);

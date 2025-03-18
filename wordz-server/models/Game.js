@@ -6,6 +6,10 @@ const GameSchema = new mongoose.Schema({
     required: true,
     unique: true
   },
+  host: {
+    type: String,
+    required: true
+  },
   players: [{
     sessionId: String,
     username: String,
@@ -13,10 +17,38 @@ const GameSchema = new mongoose.Schema({
   }],
   status: {
     type: String,
-    enum: ['waiting', 'active', 'completed'],
+    enum: ['waiting', 'playing', 'completed'],
     default: 'waiting'
   },
+  currentRound: {
+    type: Number,
+    default: 0
+  },
+  totalRounds: {
+    type: Number,
+    default: 5
+  },
+  currentTurn: {
+    type: Number,
+    default: null
+  },
+  currentWord: {
+    type: String,
+    default: null
+  },
+  guessedWords: {
+    type: [String],
+    default: []
+  },
+  roundWords: {
+    type: [String],
+    default: []
+  },
   createdAt: {
+    type: Date,
+    default: Date.now
+  },
+  lastUpdated: {
     type: Date,
     default: Date.now
   }

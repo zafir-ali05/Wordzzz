@@ -1,0 +1,242 @@
+[
+    {
+      "word": "apple",
+      "difficulty": "easy",
+      "definition": "A round fruit with red, yellow, or green skin and firm white flesh.",
+      "partOfSpeech": "noun"
+    },
+    {
+      "word": "happy",
+      "difficulty": "easy",
+      "definition": "Feeling or showing pleasure or contentment.",
+      "partOfSpeech": "adjective"
+    },
+    {
+      "word": "dog",
+      "difficulty": "easy",
+      "definition": "A domesticated carnivorous mammal that typically has a long snout, an acute sense of smell, and a barking, howling, or whining voice.",
+      "partOfSpeech": "noun"
+    },
+    {
+      "word": "cat",
+      "difficulty": "easy",
+      "definition": "A small domesticated carnivorous mammal with soft fur, a short snout, and retractable claws.",
+      "partOfSpeech": "noun"
+    },
+    {
+      "word": "sun",
+      "difficulty": "easy",
+      "definition": "The star around which the earth orbits.",
+      "partOfSpeech": "noun"
+    },
+    {
+      "word": "big",
+      "difficulty": "easy",
+      "definition": "Of considerable size, extent, or intensity.",
+      "partOfSpeech": "adjective"
+    },
+    {
+      "word": "small",
+      "difficulty": "easy",
+      "definition": "Of a size that is less than normal or usual.",
+      "partOfSpeech": "adjective"
+    },
+    {
+      "word": "run",
+      "difficulty": "easy",
+      "definition": "Move at a speed faster than a walk, never having both feet on the ground at the same time.",
+      "partOfSpeech": "verb"
+    },
+    {
+      "word": "walk",
+      "difficulty": "easy",
+      "definition": "Move at a regular pace by lifting and setting down each foot in turn.",
+      "partOfSpeech": "verb"
+    },
+    {
+      "word": "book",
+      "difficulty": "easy",
+      "definition": "A written or printed work consisting of pages glued or sewn together along one side.",
+      "partOfSpeech": "noun"
+    },
+    {
+      "word": "read",
+      "difficulty": "easy",
+      "definition": "Look at and comprehend the meaning of written or printed matter.",
+      "partOfSpeech": "verb"
+    },
+    {
+      "word": "blue",
+      "difficulty": "easy",
+      "definition": "Of a color intermediate between green and violet.",
+      "partOfSpeech": "adjective"
+    },
+    {
+      "word": "red",
+      "difficulty": "easy",
+      "definition": "The color of blood or a ruby.",
+      "partOfSpeech": "adjective"
+    },
+    {
+      "word": "green",
+      "difficulty": "easy",
+      "definition": "Of the color between blue and yellow in the spectrum.",
+      "partOfSpeech": "adjective"
+    },
+    {
+      "word": "water",
+      "difficulty": "easy",
+      "definition": "A colorless, transparent, odorless liquid that forms the seas, lakes, rivers, and rain.",
+      "partOfSpeech": "noun"
+    },
+    {
+      "word": "good",
+      "difficulty": "easy",
+      "definition": "To be desired or approved of.",
+      "partOfSpeech": "adjective"
+    },
+    {
+      "word": "bad",
+      "difficulty": "easy",
+      "definition": "Of poor quality or a low standard.",
+      "partOfSpeech": "adjective"
+    },
+    {
+      "word": "hot",
+      "difficulty": "easy",
+      "definition": "Having a high degree of heat or a high temperature.",
+      "partOfSpeech": "adjective"
+    },
+    {
+      "word": "cold",
+      "difficulty": "easy",
+      "definition": "Of or at a low or relatively low temperature.",
+      "partOfSpeech": "adjective"
+    },
+    {
+      "word": "play",
+      "difficulty": "easy",
+      "definition": "Engage in activity for enjoyment and recreation rather than a serious or practical purpose.",
+      "partOfSpeech": "verb"
+    },
+    {
+      "word": "eat",
+      "difficulty": "easy",
+      "definition": "Put food into the mouth and chew and swallow it.",
+      "partOfSpeech": "verb"
+    },
+    {
+      "word": "food",
+      "difficulty": "easy",
+      "definition": "Any nutritious substance that people or animals eat or drink to maintain life and growth.",
+      "partOfSpeech": "noun"
+    },
+    {
+      "word": "sleep",
+      "difficulty": "easy",
+      "definition": "A condition of body and mind which typically recurs for several hours every night.",
+      "partOfSpeech": "verb"
+    },
+    {
+      "word": "car",
+      "difficulty": "easy",
+      "definition": "A road vehicle, typically with four wheels, powered by an internal combustion engine.",
+      "partOfSpeech": "noun"
+    },
+    {
+      "word": "bus",
+      "difficulty": "easy",
+      "definition": "A large motor vehicle carrying passengers by road.",
+      "partOfSpeech": "noun"
+    },
+    {
+      "word": "house",
+      "difficulty": "easy",
+      "definition": "A building for human habitation, especially one that is lived in by a family or small group of people.",
+      "partOfSpeech": "noun"
+    },
+    {
+      "word": "door",
+      "difficulty": "easy",
+      "definition": "A hinged, sliding, or revolving barrier at the entrance to a building, room, or vehicle.",
+      "partOfSpeech": "noun"
+    },
+    {
+      "word": "tree",
+      "difficulty": "easy",
+      "definition": "A woody perennial plant, typically having a single stem or trunk.",
+      "partOfSpeech": "noun"
+    },
+    {
+      "word": "grass",
+      "difficulty": "easy",
+      "definition": "Vegetation consisting of typically short plants with long, narrow leaves.",
+      "partOfSpeech": "noun"
+    },
+    {
+      "word": "day",
+      "difficulty": "easy",
+      "definition": "The time between sunrise and sunset.",
+      "partOfSpeech": "noun"
+    },
+    {
+      "word": "night",
+      "difficulty": "easy",
+      "definition": "The period of darkness in each 24 hours.",
+      "partOfSpeech": "noun"
+    },
+    {
+      "word": "love",
+      "difficulty": "easy",
+      "definition": "An intense feeling of deep affection.",
+      "partOfSpeech": "noun"
+    },
+    {
+      "word": "hate",
+      "difficulty": "easy",
+      "definition": "Feel intense or passionate dislike for someone or something.",
+      "partOfSpeech": "verb"
+    },
+    {
+      "word": "ball",
+      "difficulty": "easy",
+      "definition": "A solid or hollow spherical object that is used in games.",
+      "partOfSpeech": "noun"
+    },
+    {
+      "word": "jump",
+      "difficulty": "easy",
+      "definition": "Push oneself off a surface and into the air by using the muscles in one's legs.",
+      "partOfSpeech": "verb"
+    },
+    {
+      "word": "duck",
+      "difficulty": "easy",
+      "definition": "A waterbird with a broad bill, short legs, webbed feet, and a waddling gait.",
+      "partOfSpeech": "noun"
+    },
+    {
+      "word": "fish",
+      "difficulty": "easy",
+      "definition": "A limbless cold-blooded vertebrate animal with gills and fins living in water.",
+      "partOfSpeech": "noun"
+    },
+    {
+      "word": "bird",
+      "difficulty": "easy",
+      "definition": "A warm-blooded egg-laying vertebrate animal distinguished by the possession of feathers, wings, and a beak.",
+      "partOfSpeech": "noun"
+    },
+    {
+      "word": "cup",
+      "difficulty": "easy",
+      "definition": "A small, bowl-shaped container for drinking from, typically with a handle.",
+      "partOfSpeech": "noun"
+    },
+    {
+      "word": "milk",
+      "difficulty": "easy",
+      "definition": "A white liquid produced by female mammals for feeding their young.",
+      "partOfSpeech": "noun"
+    }
+  ]

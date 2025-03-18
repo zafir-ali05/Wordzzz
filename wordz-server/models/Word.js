@@ -6,6 +6,7 @@ const WordSchema = new mongoose.Schema({
       type: String,
       required: true,
       unique: true,
+      lowercase: true,
       trim: true
     },
     difficulty: {
@@ -27,3 +28,5 @@ const WordSchema = new mongoose.Schema({
       type: String
     }
   });
+
+    module.exports = mongoose.model('Word', WordSchema);

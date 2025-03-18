@@ -7,12 +7,14 @@ import io, { Socket } from 'socket.io-client';
 interface Player {
   id: string;
   username: string;
+  score: number;
 }
 
 interface Game {
-  players: Player[];
+  roomId: string;
   host: string;
-  // Add other game properties as needed
+  players: Player[];
+  status: string;
 }
 
 export default function Home() {
@@ -24,11 +26,68 @@ export default function Home() {
   const [gameCode, setGameCode] = useState<string>('');
   const [currentGame, setCurrentGame] = useState<Game | null>(null);
   const [errorMessage, setErrorMessage] = useState<string>('');
+  const [isLoading, setIsLoading] = useState(false);
+  const [gameResult, setGameResult] = useState<{ roomId?: string; game?: Game; error?: string } | null>(null);
+  const [creatingGame, setCreatingGame] = useState(false);
+  const [sessionLoading, setSessionLoading] = useState(true);
+
+  // Verify existing session on mount
+  useEffect(() => {
+    const verifySession = async () => {
+      setSessionLoading(true);
+      try {
+        const storedSessionId = localStorage.getItem('wordzSessionId');
+        
+        if (!storedSessionId) {
+          setSessionLoading(false);
+          return;
+        }
+        
+        // Verify the session with the server
+        const response = await fetch('http://localhost:4000/api/sessions/verify', {
+          headers: {
+            'x-session-id': storedSessionId
+          }
+        });
+        
+        const data = await response.json();
+        
+        if (response.ok && data.valid) {
+          // Session is valid
+          setUsername(data.username);
+          setSessionId(data.sessionId);
+          setScreen('lobby');
+          
+          // Update socket connection with session info
+          if (socket) {
+            socket.auth = { sessionId: data.sessionId };
+            socket.disconnect().connect();
+          }
+        } else {
+          // Session is invalid or expired, clear it
+          localStorage.removeItem('wordzSessionId');
+          localStorage.removeItem('wordzUsername');
+        }
+      } catch (error) {
+        console.error('Session verification error:', error);
+      } finally {
+        setSessionLoading(false);
+      }
+    };
+    
+    verifySession();
+  }, [socket]);
 
   // Connect to socket on component mount
   useEffect(() => {
-    // Connect to the socket server
-    const newSocket = io('http://localhost:4000');
+    // Get stored session before connecting
+    const storedSessionId = localStorage.getItem('wordzSessionId');
+    
+    // Connect to the socket server with session if available
+    const newSocket = io('http://localhost:4000', {
+      auth: storedSessionId ? { sessionId: storedSessionId } : {}
+    });
+    
     setSocket(newSocket);
 
     // Socket event listeners
@@ -50,6 +109,16 @@ export default function Home() {
     newSocket.on('error', (data: { message: string }) => {
       setErrorMessage(data.message);
     });
+    
+    newSocket.on('session_expired', () => {
+      // Handle expired session
+      localStorage.removeItem('wordzSessionId');
+      localStorage.removeItem('wordzUsername');
+      setSessionId('');
+      setUsername('');
+      setScreen('welcome');
+      setErrorMessage('Your session has expired. Please log in again.');
+    });
 
     // Clean up on component unmount
     return () => {
@@ -58,17 +127,105 @@ export default function Home() {
   }, []);
 
   // Handle username submission
-  const handleUsernameSubmit = (e: FormEvent) => {
+  const handleUsernameSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    if (username.trim() && socket) {
-      socket.emit('register_user', { username });
+    setIsLoading(true);
+    setErrorMessage('');
+
+    if (username.trim()) {
+      try {
+        // Call API endpoint instead of Socket.IO
+        const response = await fetch('http://localhost:4000/api/users', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ username }),
+        });
+        
+        const data = await response.json();
+        
+        if (!response.ok) {
+          throw new Error(data.error || 'Failed to register');
+        }
+        
+        // Update state with response data
+        setSessionId(data.sessionId);
+        setScreen('lobby');
+        
+        // Store session data in localStorage
+        localStorage.setItem('wordzSessionId', data.sessionId);
+        localStorage.setItem('wordzUsername', username);
+        
+        // Update socket connection with session info
+        if (socket) {
+          socket.auth = { sessionId: data.sessionId };
+          socket.disconnect().connect();
+        }
+      } catch (error) {
+        console.error('Registration error:', error);
+        setErrorMessage(error instanceof Error ? error.message : 'Unknown error occurred');
+      } finally {
+        setIsLoading(false);
+      }
+    }
+  };
+
+  // Handle logout
+  const handleLogout = () => {
+    localStorage.removeItem('wordzSessionId');
+    localStorage.removeItem('wordzUsername');
+    setSessionId('');
+    setUsername('');
+    setScreen('welcome');
+    
+    // Reconnect socket without auth
+    if (socket) {
+      socket.auth = {};
+      socket.disconnect().connect();
     }
   };
 
   // Handle game creation
-  const handleCreateGame = () => {
-    if (socket) {
-      socket.emit('create_game', { username });
+  const handleCreateGame = async () => {
+    if (!sessionId) {
+      setGameResult({ error: 'You must register before creating a game' });
+      return;
+    }
+
+    setCreatingGame(true);
+    setGameResult(null);
+
+    try {
+      const response = await fetch('http://localhost:4000/api/games', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ 
+          username, 
+          sessionId 
+        }),
+      });
+
+      const data = await response.json();
+      
+      if (!response.ok) {
+        throw new Error(data.error || 'Failed to create game');
+      }
+      
+      setGameResult(data);
+      setCurrentGame(data.game);
+      setGameCode(data.roomId);
+      setScreen('waiting');
+      
+      // Store game code for easy access
+      localStorage.setItem('wordzLastGameRoom', data.roomId);
+    } catch (error) {
+      console.error('Game creation error:', error);
+      setGameResult({ error: error instanceof Error ? error.message : 'Unknown error occurred' });
+    } finally {
+      setCreatingGame(false);
     }
   };
 
@@ -79,6 +236,16 @@ export default function Home() {
       socket.emit('join_game', { roomId: gameCode, username });
     }
   };
+
+  // Render logout button
+  const renderLogoutButton = () => (
+    <button
+      onClick={handleLogout}
+      className="mt-8 text-sm text-red-500 hover:text-red-700 mx-auto block"
+    >
+      Log Out
+    </button>
+  );
 
   // Render based on current screen
   const renderScreen = () => {
@@ -102,8 +269,9 @@ export default function Home() {
               <button
                 type="submit"
                 className="w-full bg-blue-500 text-white py-2 rounded-lg hover:bg-blue-600 transition"
+                disabled={isLoading}
               >
-                Continue
+                {isLoading ? 'Registering...' : 'Continue'}
               </button>
             </form>
           </div>
@@ -117,8 +285,9 @@ export default function Home() {
               <button
                 onClick={handleCreateGame}
                 className="w-full bg-blue-500 text-white py-2 rounded-lg hover:bg-blue-600 transition mb-4"
+                disabled={creatingGame}
               >
-                Create New Game
+                {creatingGame ? 'Creating Game...' : 'Create New Game'}
               </button>
               <p className="text-center text-gray-500 mb-4">- OR -</p>
               <form onSubmit={handleJoinGame}>
@@ -143,6 +312,7 @@ export default function Home() {
             {errorMessage && (
               <p className="text-red-500 text-center">{errorMessage}</p>
             )}
+            {renderLogoutButton()}
           </div>
         );
 
@@ -178,6 +348,7 @@ export default function Home() {
                 Start Game
               </button>
             )}
+            {renderLogoutButton()}
           </div>
         );
 
@@ -185,6 +356,18 @@ export default function Home() {
         return <div>Loading...</div>;
     }
   };
+
+  // Add a session indicator in your render
+  if (sessionLoading) {
+    return (
+      <div className="min-h-screen bg-gray-100 flex items-center justify-center p-4">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500 mx-auto"></div>
+          <p className="mt-4 text-gray-600">Verifying session...</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-gray-100 flex items-center justify-center p-4">
