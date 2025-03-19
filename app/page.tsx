@@ -2,6 +2,11 @@
 
 import { useState, useEffect, FormEvent } from 'react';
 import io, { Socket } from 'socket.io-client';
+import GameSounds from './utils/sounds';
+import Timer from './components/Timer';
+import WordDisplay from './components/WordDisplay';
+import { speakWord } from './utils/speechUtils';
+
 
 // Define interfaces for TypeScript
 interface Player {
@@ -15,6 +20,12 @@ interface Game {
   host: string;
   players: Player[];
   status: string;
+  currentRound: number;
+  totalRounds: number;
+  currentTurn: number;
+  currentWord?: string;
+  guessedWords: string[];
+  roundWords: string[];
 }
 
 export default function Home() {
@@ -30,6 +41,21 @@ export default function Home() {
   const [gameResult, setGameResult] = useState<{ roomId?: string; game?: Game; error?: string } | null>(null);
   const [creatingGame, setCreatingGame] = useState(false);
   const [sessionLoading, setSessionLoading] = useState(true);
+  const [currentWord, setCurrentWord] = useState<string>('');
+  const [wordDefinition, setWordDefinition] = useState<string>('');
+  const [partOfSpeech, setPartOfSpeech] = useState<string>('');
+  const [timeRemaining, setTimeRemaining] = useState<number>(0);
+  const [attemptResult, setAttemptResult] = useState<{
+    playerId: string;
+    playerName: string;
+    word: string;
+    attempt: string;
+    correct: boolean;
+    timedOut: boolean;
+  } | null>(null);
+  const [message, setMessage] = useState<string>('');
+  const [spellAttempt, setSpellAttempt] = useState<string>('');
+  const [speechEnabled, setSpeechEnabled] = useState<boolean>(true);
 
   // Verify existing session on mount
   useEffect(() => {
@@ -80,6 +106,9 @@ export default function Home() {
 
   // Connect to socket on component mount
   useEffect(() => {
+    // Initialize sounds
+    GameSounds.initialize();
+
     // Get stored session before connecting
     const storedSessionId = localStorage.getItem('wordzSessionId');
     
@@ -89,6 +118,23 @@ export default function Home() {
     });
     
     setSocket(newSocket);
+
+    // Debug socket connection and events
+    newSocket.on('connect', () => {
+      console.log('Socket connected with ID:', newSocket.id);
+    });
+
+    newSocket.on('disconnect', (reason) => {
+      console.log('Socket disconnected:', reason);
+    });
+
+    // // Log all incoming socket events
+    // const originalOnevent = newSocket.onevent;
+    // newSocket.onevent = function(packet) {
+    //   const args = packet.data || [];
+    //   console.log('Socket event received:', args[0], args.slice(1));
+    //   originalOnevent.call(this, packet);
+    // };
 
     // Socket event listeners
     newSocket.on('user_registered', (data: { sessionId: string }) => {
@@ -102,8 +148,21 @@ export default function Home() {
       setScreen('waiting');
     });
 
-    newSocket.on('player_joined', (data: { game: Game }) => {
+    newSocket.on('player_joined', (data: { player: Player; game: Game }) => {
+      console.log('Player joined event received:', data);
       setCurrentGame(data.game);
+      
+      // If the joining player is the current user, switch to waiting room screen
+      if (data.player.id === sessionId) {
+        setScreen('waiting');
+      }
+    });
+
+    newSocket.on('game_joined', (data: { game: Game }) => {
+      console.log('Successfully joined game:', data);
+      setCurrentGame(data.game);
+      setGameCode(data.game.roomId);
+      setScreen('waiting');
     });
 
     newSocket.on('error', (data: { message: string }) => {
@@ -118,6 +177,68 @@ export default function Home() {
       setUsername('');
       setScreen('welcome');
       setErrorMessage('Your session has expired. Please log in again.');
+    });
+
+    // Words are now revealed to all non-active players
+    newSocket.on('word_revealed', (data) => {
+      setCurrentWord(data.word);
+      setWordDefinition(data.definition);
+      setPartOfSpeech(data.partOfSpeech);
+      
+      // Auto-pronounce the word for the active player if speech is enabled
+      if (speechEnabled && currentGame?.players[currentGame.currentTurn]?.id === sessionId) {
+        setTimeout(() => {
+          speakWord(data.word);
+        }, 500); // Slight delay for better UX
+      }
+    });
+
+    // Timer updates
+    newSocket.on('timer_update', (data) => {
+      setTimeRemaining(data.timeRemaining);
+    });
+
+    // Attempt results include more details
+    newSocket.on('attempt_result', (data) => {
+      const { playerId, playerName, word, attempt, correct, timedOut, definition } = data;
+      setAttemptResult({ playerId, playerName, word, attempt, correct, timedOut });
+      
+      if (correct) {
+        GameSounds.playCorrect();
+      } else if (timedOut) {
+        GameSounds.playTimer();
+        setMessage(`Time's up! The word was "${word}"`);
+      } else {
+        GameSounds.playIncorrect();
+      }
+    });
+
+    // Game started event
+    newSocket.on('game_started', (data: { game: Game; activePlayer: Player }) => {
+      setCurrentGame(data.game);
+      setScreen('game');
+      setMessage(`Game started! ${data.activePlayer.username}'s turn.`);
+    });
+
+    // Round completed event
+    newSocket.on('round_completed', (data: { game: Game; nextPlayer: Player }) => {
+      setCurrentGame(data.game);
+      setMessage(`Round complete! ${data.nextPlayer.username}'s turn next.`);
+      // Reset state for next round
+      setCurrentWord('');
+      setWordDefinition('');
+      setPartOfSpeech('');
+      setAttemptResult(null);
+    });
+
+    // Game ended event
+    newSocket.on('game_ended', (data: { game: Game; winner: Player }) => {
+      setCurrentGame(data.game);
+      setMessage(`Game over! ${data.winner.username} wins with ${data.winner.score} points!`);
+      // After a delay, return to lobby
+      setTimeout(() => {
+        setScreen('lobby');
+      }, 5000);
     });
 
     // Clean up on component unmount
@@ -233,7 +354,72 @@ export default function Home() {
   const handleJoinGame = (e: FormEvent) => {
     e.preventDefault();
     if (socket && gameCode) {
-      socket.emit('join_game', { roomId: gameCode, username });
+      console.log('Joining game:', gameCode);
+      setErrorMessage(''); // Clear any previous errors
+      
+      socket.emit('join_game', { 
+        roomId: gameCode, 
+        username,
+        sessionId // Make sure to send the sessionId
+      });
+      
+      // Listen for the response (success or error)
+      // The player_joined event will handle the success case
+    }
+  };
+
+  // Handle spelling attempt submission
+  const handleSpellingAttempt = (e: FormEvent) => {
+    e.preventDefault();
+    
+    if (socket && currentGame && spellAttempt.trim()) {
+      socket.emit('player_attempt', {
+        roomId: currentGame.roomId,
+        sessionId,
+        attempt: spellAttempt.trim()
+      });
+      
+      // Clear the input field after submission
+      setSpellAttempt('');
+    }
+  };
+
+  // Handle starting the game
+  const handleStartGame = () => {
+    if (socket && currentGame && currentGame.roomId) {
+      console.log('Starting game...', { 
+        roomId: currentGame.roomId, 
+        sessionId, 
+        currentGame 
+      });
+      
+      // Debug logging for the socket
+      console.log('Socket connected:', socket.connected);
+      console.log('Socket ID:', socket.id);
+      
+      socket.emit('game_start', { 
+        roomId: currentGame.roomId,
+        sessionId
+      });
+      
+      // Add a direct event listener just for this operation
+      const onError = (data: any) => {
+        console.error("Start game error:", data);
+        setErrorMessage(data.message || "Failed to start game");
+        socket.off('error', onError); // Clean up
+      };
+      
+      socket.on('error', onError);
+    } else {
+      console.error('Cannot start game:', { socket: !!socket, currentGame });
+    }
+  };
+
+  // Add this handler function
+  const toggleSpeech = () => {
+    setSpeechEnabled(!speechEnabled);
+    if (speechEnabled) {
+      window.speechSynthesis.cancel(); // Stop any current speech
     }
   };
 
@@ -344,11 +530,146 @@ export default function Home() {
               <button
                 className="w-full bg-green-500 text-white py-2 rounded-lg hover:bg-green-600 transition"
                 disabled={currentGame.players.length < 2}
+                onClick={() => {
+                  console.log("Start button clicked");
+                  handleStartGame();
+                }}
               >
                 Start Game
               </button>
             )}
             {renderLogoutButton()}
+          </div>
+        );
+
+      case 'game':
+        return (
+          <div className="max-w-xl mx-auto bg-white p-8 rounded-lg shadow-md">
+            <h1 className="text-2xl font-bold mb-6 text-center">Spelling Game</h1>
+            
+            {/* Round Information */}
+            <div className="mb-4 text-center">
+              <p className="text-gray-600">
+                Round <span className="font-bold">{currentGame?.currentRound || 0}</span> of <span className="font-bold">{currentGame?.totalRounds || 5}</span>
+              </p>
+            </div>
+            
+            {/* Timer Visualization */}
+            <Timer timeRemaining={timeRemaining} maxTime={30} />
+
+            {/* Word Display */}
+            <WordDisplay 
+              word={currentWord} 
+              partOfSpeech={partOfSpeech} 
+              definition={wordDefinition} 
+            />
+      
+            {/* Current Player Info */}
+            <div className="mb-6 text-center">
+              {currentGame && currentGame.players && currentGame.players[currentGame.currentTurn] && (
+                <p className="font-medium">
+                  Current player: <span className="font-bold">{currentGame.players[currentGame.currentTurn].username}</span>
+                </p>
+              )}
+            </div>
+            
+            {/* Spelling Input (only show for current player) */}
+            {currentGame && sessionId === currentGame.players[currentGame.currentTurn]?.id && (
+              <form onSubmit={handleSpellingAttempt} className="mb-8">
+                <div className="mb-4">
+                  <div className="flex justify-between items-center mb-2">
+                    <label htmlFor="attempt" className="block text-gray-700">Your Spelling</label>
+                    <button 
+                      type="button"
+                      onClick={() => speakWord(currentWord)}
+                      className="text-sm flex items-center text-blue-600 hover:text-blue-800"
+                    >
+                      <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 mr-1" viewBox="0 0 20 20" fill="currentColor">
+                        <path fillRule="evenodd" d="M9.383 3.076A1 1 0 0110 4v12a1 1 0 01-1.707.707L4.586 13H2a1 1 0 01-1-1V8a1 1 0 011-1h2.586l3.707-3.707a1 1 0 011.09-.217zM14.657 2.929a1 1 0 011.414 0A9.972 9.972 0 0119 10a9.972 9.972 0 01-2.929 7.071 1 1 0 01-1.414-1.414A7.971 7.971 0 0017 10c0-2.21-.894-4.208-2.343-5.657a1 1 0 010-1.414z" clipRule="evenodd" />
+                      </svg>
+                      Repeat Word
+                    </button>
+                  </div>
+                  <input
+                    id="attempt"
+                    type="text"
+                    value={spellAttempt}
+                    onChange={(e) => setSpellAttempt(e.target.value)}
+                    className="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    placeholder="Type your spelling here"
+                    autoComplete="off"
+                    autoFocus
+                    required
+                  />
+                </div>
+                <button
+                  type="submit"
+                  className="w-full bg-blue-500 text-white py-2 rounded-lg hover:bg-blue-600 transition"
+                >
+                  Submit
+                </button>
+              </form>
+            )}
+            
+            {/* Attempt Results */}
+            {attemptResult && (
+              <div className={`mb-8 p-4 rounded-lg ${attemptResult.correct ? 'bg-green-50 border border-green-200' : 'bg-red-50 border border-red-200'}`}>
+                <p className="font-semibold">
+                  {attemptResult.playerName}'s attempt:
+                </p>
+                <p className="my-1">
+                  Word: <span className="font-medium">{attemptResult.word}</span>
+                </p>
+                <p className="my-1">
+                  Spelling: <span className={`font-medium ${attemptResult.correct ? 'text-green-600' : 'text-red-600'}`}>{attemptResult.attempt}</span>
+                </p>
+                <p className={`mt-2 ${attemptResult.correct ? 'text-green-600' : 'text-red-600'}`}>
+                  {attemptResult.correct ? 'Correct!' : attemptResult.timedOut ? 'Time\'s up!' : 'Incorrect'}
+                </p>
+              </div>
+            )}
+            
+            {/* Message Display */}
+            {message && (
+              <div className="mb-8 p-4 bg-blue-50 border border-blue-200 rounded-lg">
+                <p>{message}</p>
+              </div>
+            )}
+      
+            {/* Player Scores */}
+            <div className="mb-6">
+              <h2 className="text-xl font-semibold mb-2">Players:</h2>
+              <ul className="border rounded-lg divide-y">
+                {currentGame?.players.map((player) => (
+                  <li key={player.id} className="p-3 flex justify-between items-center">
+                    <div className="flex items-center">
+                      <span className="font-medium">{player.username}</span>
+                      {player.id === currentGame.players[currentGame.currentTurn]?.id && (
+                        <span className="ml-2 text-xs bg-yellow-100 text-yellow-800 px-2 py-1 rounded">Current Turn</span>
+                      )}
+                    </div>
+                    <span className="font-bold">{player.score} pts</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <div className="absolute top-4 right-4">
+              <button 
+                onClick={toggleSpeech}
+                className="p-2 rounded-full bg-gray-100 hover:bg-gray-200"
+                title={speechEnabled ? "Mute pronunciation" : "Enable pronunciation"}
+              >
+                {speechEnabled ? (
+                  <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                    <path fillRule="evenodd" d="M9.383 3.076A1 1 0 0110 4v12a1 1 0 01-1.707.707L4.586 13H2a1 1 0 01-1-1V8a1 1 0 011-1h2.586l3.707-3.707a1 1 0 011.09-.217zM14.657 2.929a1 1 0 011.414 0A9.972 9.972 0 0119 10a9.972 9.972 0 01-2.929 7.071 1 1 0 01-1.414-1.414A7.971 7.971 0 0017 10c0-2.21-.894-4.208-2.343-5.657a1 1 0 010-1.414z" clipRule="evenodd" />
+                  </svg>
+                ) : (
+                  <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                    <path fillRule="evenodd" d="M9.383 3.076A1 1 0 0110 4v12a1 1 0 01-1.707.707L4.586 13H2a1 1 0 01-1-1V8a1 1 0 011-1h2.586l3.707-3.707a1 1 0 011.09-.217zM12.293 7.293a1 1 0 011.414 1.414L10.414 12l3.293 3.293a1 1 0 01-1.414 1.414L9 13.414l-3.293 3.293a1 1 0 01-1.414-1.414L7.586 12 4.293 8.707a1 1 0 011.414-1.414L9 10.586l3.293-3.293z" clipRule="evenodd" />
+                  </svg>
+                )}
+              </button>
+            </div>
           </div>
         );
 
