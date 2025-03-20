@@ -31,10 +31,10 @@ class GameManager {
       // Generate a unique room ID
       const roomId = Math.random().toString(36).substring(2, 8).toUpperCase();
       
-      // Initialize game state in memory
+      // Use consistent ID format - store hostId directly
       this.activeGames[roomId] = {
         roomId,
-        host: hostId,
+        host: hostId,  // Explicitly store the hostId as provided
         players: [{ id: hostId, username, score: 0 }],
         status: 'waiting',
         currentRound: 0,
@@ -46,13 +46,13 @@ class GameManager {
         roundWords: []
       };
       
-      // Create a new game in the database
+      // Create game in database with same host ID
       const game = new Game({
         roomId,
-        host: hostId,
+        host: hostId,  // Use the same hostId for DB
         players: [
           {
-            sessionId: hostId,
+            sessionId: hostId,  // Store as sessionId in DB schema
             username,
             score: 0
           }
@@ -62,10 +62,8 @@ class GameManager {
         totalRounds: settings.rounds || 5
       });
       
-      // Save to database
       await game.save();
-      
-      console.log(`Game created: ${roomId} by ${username}`);
+      console.log(`Game created: ${roomId} by ${username} (${hostId})`);
       return roomId;
     } catch (error) {
       console.error('Error creating game:', error);

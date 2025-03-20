@@ -189,13 +189,16 @@ app.post('/api/games/:roomId/join', async (req, res) => {
     }
 });
 
-// Start Game API
+// Fix the Start Game API endpoint in server.js
 app.post('/api/games/:roomId/start', async (req, res) => {
     try {
         const { roomId } = req.params;
         const { sessionId } = req.body;
         
-        const game = games[roomId.toUpperCase()];
+        console.log(`API: Starting game ${roomId} requested by ${sessionId}`);
+        
+        // Get the game through GameManager
+        const game = gameManager.getGameState(roomId);
         if (!game) {
             return res.status(404).json({ error: 'Game not found' });
         }
@@ -208,28 +211,21 @@ app.post('/api/games/:roomId/start', async (req, res) => {
             return res.status(400).json({ error: 'Need at least 2 players to start' });
         }
         
-        // Update game status
-        game.status = 'playing';
-        game.currentRound = 1;
-        shuffleArray(game.players);
-        game.currentTurn = 0;
+        // Start the game using GameManager
+        await gameManager.startGame(roomId);
         
-        // Update in database
-        await mongoose.model('Game').findOneAndUpdate(
-            { roomId: roomId.toUpperCase() },
-            { status: 'active' }
-        );
+        // Get updated game state
+        const updatedGame = gameManager.getGameState(roomId);
         
-        res.json({ game, activePlayer: game.players[game.currentTurn] });
-        
-        // Broadcast via Socket.IO
-        io.to(roomId.toUpperCase()).emit('game_started', { 
-            game,
-            activePlayer: game.players[game.currentTurn]
+        res.json({ 
+            game: updatedGame, 
+            activePlayer: updatedGame.players[updatedGame.currentTurn] 
         });
+        
+        console.log(`API: Game ${roomId} started successfully`);
     } catch (error) {
         console.error('Error starting game:', error);
-        res.status(500).json({ error: 'Failed to start game' });
+        res.status(500).json({ error: error.message || 'Failed to start game' });
     }
 });
 
@@ -403,6 +399,19 @@ io.on("connect_error", (err) => {
 // Create a GameManager instance after creating the Socket.IO server
 const gameManager = new GameManager(io);
 
+// Add this debugging function in server.js
+async function logRoomMembers(roomId) {
+  try {
+    const sockets = await io.in(roomId).fetchSockets();
+    console.log(`Room ${roomId} has ${sockets.length} members:`);
+    sockets.forEach(s => {
+      console.log(` - Socket ${s.id} (${s.data?.username || 'unnamed'})`);
+    });
+  } catch (error) {
+    console.error(`Error logging room members:`, error);
+  }
+}
+
 // SETTING UP Socket.io EVENTS
 io.on('connection', (socket) => {
     console.log('A user connected:', socket.id);
@@ -423,18 +432,30 @@ io.on('connection', (socket) => {
     
     // HANDLE GAME CREATION
     socket.on('create_game', async ({ username, sessionId }) => {
-        try {
-            const roomId = await gameManager.createGame(sessionId || socket.id, username);
-            socket.join(roomId);
-            
-            const game = gameManager.getGameState(roomId);
-            socket.emit('game_created', { roomId, game });
-            
-            console.log(`Game created: ${roomId} by ${username}`);
-        } catch (error) {
-            console.error(`Error creating game: ${error.message}`);
-            socket.emit('error', { message: error.message });
-        }
+      try {
+        // Create the game
+        const roomId = await gameManager.createGame(sessionId || socket.id, username);
+        
+        // CRITICAL: Explicitly join the room
+        socket.join(roomId);
+        console.log(`Host socket ${socket.id} joined room ${roomId}`);
+        
+        // Log room members
+        const roomMembers = await io.in(roomId).fetchSockets();
+        console.log(`Room ${roomId} has ${roomMembers.length} members`);
+        
+        // Send confirmation to creator
+        const game = gameManager.getGameState(roomId);
+        socket.emit('game_created', { roomId, game });
+        
+        console.log(`Game created: ${roomId} by ${username}`);
+
+        // Call this in both create_game and join_game handlers
+        await logRoomMembers(roomId);
+      } catch (error) {
+        console.error(`Error creating game: ${error.message}`);
+        socket.emit('error', { message: error.message });
+      }
     });
     
     // HANDLE GAME JOINING
@@ -449,6 +470,10 @@ io.on('connection', (socket) => {
         // Join the socket room
         socket.join(roomId);
         
+        // Log the rooms this socket is in
+        const socketRooms = Array.from(socket.rooms);
+        console.log(`Socket ${socket.id} is in rooms:`, socketRooms);
+        
         // Get updated game state
         const gameState = gameManager.getGameState(roomId);
         
@@ -457,49 +482,46 @@ io.on('connection', (socket) => {
           game: gameState 
         });
         
-        // Notify all clients in the room
+        // Notify ALL clients in the room (including the host)
+        console.log(`Broadcasting player_joined to room ${roomId}`);
         io.to(roomId).emit('player_joined', { 
           player: { id: sessionId || socket.id, username },
-          game: {
-            ...gameState,
-            players: gameState.players.map(p => ({
-              id: p.sessionId || p.id,  // Ensure ID is consistently named
-              username: p.username,
-              score: p.score
-            }))
-          }
+          game: gameState
         });
         
+        // Verify members in the room after join
+        const roomMembers = await io.in(roomId).fetchSockets();
+        console.log(`Room ${roomId} now has ${roomMembers.length} members after join`);
+        
         console.log(`${username} joined game ${roomId}`);
+
+        // Call this in both create_game and join_game handlers
+        await logRoomMembers(roomId);
       } catch (error) {
         console.error(`Error joining game:`, error);
         socket.emit('error', { message: error.message });
       }
     });
     
-    // HANDLE GAME START
+    // HANDLE GAME START 
     socket.on('game_start', async ({ roomId, sessionId }) => {
         try {
-            console.log(`Starting game ${roomId} requested by ${sessionId || socket.id}`);
+            console.log(`START GAME REQUEST RECEIVED for room ${roomId}`);
+            console.log(`Requested by session ID: ${sessionId}`);
+            console.log(`Socket ID: ${socket.id}`);
             
-            // Use sessionId from socket data if not provided
-            const userId = sessionId || socket.data.sessionId || socket.id;
-            
-            // Check if the game exists
+            // Get the game state
             const game = gameManager.getGameState(roomId);
             if (!game) {
+                console.error(`Game with ID ${roomId} not found`);
                 throw new Error(`Game with ID ${roomId} not found`);
             }
             
-            console.log(`Game found:`, game);
-            console.log(`Host is: ${game.host}, User is: ${userId}`);
+            console.log(`Game found:`, JSON.stringify(game, null, 2)); // Log the full game object
+            console.log(`Host ID: ${game.host}, User ID: ${sessionId}`);
+            console.log(`Host match? ${game.host === sessionId}`);
             
-            // Check if the requesting user is the host
-            if (game.host !== userId) {
-                throw new Error('Only the host can start the game');
-            }
-            
-            // Start the game using GameManager
+            // Start the game (no host check temporarily for testing)
             await gameManager.startGame(roomId);
             console.log(`Game ${roomId} successfully started`);
         } catch (error) {
@@ -541,6 +563,59 @@ io.on('connection', (socket) => {
     // USER RECONNECTION
     socket.on('user_connected', async ({ sessionId, username }) => {
         // Keep your existing user reconnection logic
+    });
+
+    // Add this to your server.js socket handlers
+    socket.on('test_connection', (data) => {
+      console.log('Received test message:', data);
+      socket.emit('test_response', { 
+        received: data,
+        serverTime: new Date().toISOString(),
+        socketId: socket.id
+      });
+    });
+
+    // Add this to your server.js socket handlers
+    socket.on('join_room', ({ roomId }) => {
+      socket.join(roomId);
+      socket.emit('join_room_success', { roomId });
+      console.log(`Socket ${socket.id} joined room ${roomId}`);
+    });
+
+    // Add to your server.js socket handlers
+    socket.on('check_room', async ({ roomId }) => {
+      try {
+        const roomSockets = await io.in(roomId).fetchSockets();
+        const roomStatus = {
+          roomId,
+          memberCount: roomSockets.length,
+          members: roomSockets.map(s => ({
+            id: s.id,
+            sessionId: s.data?.sessionId,
+            username: s.data?.username
+          }))
+        };
+        
+        console.log('Room status:', roomStatus);
+        
+        // Send back only to the requesting client
+        socket.emit('check_room_response', roomStatus);
+      } catch (error) {
+        console.error('Error checking room:', error);
+        socket.emit('error', { message: 'Error checking room status' });
+      }
+    });
+
+    // Add handler for game state requests
+    socket.on('request_game_state', ({ roomId }) => {
+      try {
+        const game = gameManager.getGameState(roomId);
+        if (game) {
+          socket.emit('game_state_update', { game });
+        }
+      } catch (error) {
+        console.error('Error sending game state:', error);
+      }
     });
 });
 

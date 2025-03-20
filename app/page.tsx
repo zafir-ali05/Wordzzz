@@ -215,9 +215,23 @@ export default function Home() {
 
     // Game started event
     newSocket.on('game_started', (data: { game: Game; activePlayer: Player }) => {
+      console.log('Game started event received:', data);
       setCurrentGame(data.game);
+      
+      // Check if we are the active player
+      const isActivePlayer = data.activePlayer.id === sessionId;
+      
+      // Switch to game screen
       setScreen('game');
-      setMessage(`Game started! ${data.activePlayer.username}'s turn.`);
+      
+      // If there's a word, set it
+      if (data.game.currentWord) {
+        setCurrentWord(data.game.currentWord);
+      }
+      
+      // Additional logs to debug
+      console.log(`Current user is ${isActivePlayer ? 'active' : 'inactive'} player`);
+      console.log(`Game state:`, data.game);
     });
 
     // Round completed event
@@ -241,11 +255,75 @@ export default function Home() {
       }, 5000);
     });
 
+    // Then add this listener in your socket setup
+    newSocket.on('test_response', (data) => {
+      console.log('Received test response:', data);
+    });
+
+    // Add this to your useEffect in page.tsx
+    newSocket.on('room_status', (data) => {
+      console.log('Room status received:', data);
+    });
+
+    // Add this in your page.tsx
+    newSocket.on('auth_status', (data) => {
+      console.log('Socket auth status:', data);
+    });
+
+    // Add this to your socket event listeners
+    newSocket.on('check_room_response', (data) => {
+      console.log('Room status:', data);
+      
+      // Early return if any condition isn't met
+      if (!data.members || data.members.length === 0 || !currentGame) {
+        return;
+      }
+      
+      // At this point TypeScript knows all conditions are met
+      const currentPlayers = currentGame.players.map(p => p.id);
+      const roomMemberIds = data.members.map(m => m.sessionId || m.id).filter(Boolean);
+      
+      const needsUpdate = roomMemberIds.some(id => !currentPlayers.includes(id));
+      
+      if (needsUpdate) {
+        console.log('Detected players in room not in game state, requesting update');
+        newSocket.emit('request_game_state', { roomId: currentGame.roomId });
+      }
+    });
+
+    // Add handler for game state updates
+    newSocket.on('game_state_update', (data) => {
+      console.log('Received game state update:', data);
+      if (data.game) {
+        setCurrentGame(data.game);
+      }
+    });
+
     // Clean up on component unmount
     return () => {
       newSocket.disconnect();
     };
   }, []);
+
+  // Add this useEffect to poll for game state updates
+  useEffect(() => {
+    // Skip if not in waiting room or no current game
+    if (screen !== 'waiting' || !currentGame?.roomId || !socket) {
+      return;
+    }
+    
+    console.log('Setting up polling for game state updates');
+    
+    // Poll every 3 seconds
+    const interval = setInterval(() => {
+      console.log('Polling for game state updates');
+      socket.emit('check_room', { roomId: currentGame.roomId });
+    }, 3000);
+    
+    return () => {
+      clearInterval(interval);
+    };
+  }, [screen, currentGame?.roomId, socket]);
 
   // Handle username submission
   const handleUsernameSubmit = async (e: FormEvent) => {
@@ -307,16 +385,16 @@ export default function Home() {
     }
   };
 
-  // Handle game creation
+  // Update the handleCreateGame function
   const handleCreateGame = async () => {
     if (!sessionId) {
       setGameResult({ error: 'You must register before creating a game' });
       return;
     }
-
+  
     setCreatingGame(true);
     setGameResult(null);
-
+  
     try {
       const response = await fetch('http://localhost:4000/api/games', {
         method: 'POST',
@@ -328,7 +406,7 @@ export default function Home() {
           sessionId 
         }),
       });
-
+  
       const data = await response.json();
       
       if (!response.ok) {
@@ -339,6 +417,12 @@ export default function Home() {
       setCurrentGame(data.game);
       setGameCode(data.roomId);
       setScreen('waiting');
+      
+      // CRITICAL: Make the host explicitly join the room after creating the game
+      if (socket) {
+        console.log(`Host joining room ${data.roomId}`);
+        socket.emit('join_room', { roomId: data.roomId });
+      }
       
       // Store game code for easy access
       localStorage.setItem('wordzLastGameRoom', data.roomId);
@@ -386,33 +470,52 @@ export default function Home() {
 
   // Handle starting the game
   const handleStartGame = () => {
-    if (socket && currentGame && currentGame.roomId) {
-      console.log('Starting game...', { 
-        roomId: currentGame.roomId, 
-        sessionId, 
-        currentGame 
-      });
-      
-      // Debug logging for the socket
-      console.log('Socket connected:', socket.connected);
-      console.log('Socket ID:', socket.id);
-      
-      socket.emit('game_start', { 
-        roomId: currentGame.roomId,
-        sessionId
-      });
-      
-      // Add a direct event listener just for this operation
-      const onError = (data: any) => {
-        console.error("Start game error:", data);
-        setErrorMessage(data.message || "Failed to start game");
-        socket.off('error', onError); // Clean up
-      };
-      
-      socket.on('error', onError);
-    } else {
-      console.error('Cannot start game:', { socket: !!socket, currentGame });
+    console.log("Start game function called");
+    
+    if (!currentGame?.roomId) {
+      console.error("No game room ID available");
+      return;
     }
+    
+    // Try both socket and direct API approaches
+    
+    // 1. Socket approach
+    if (socket && socket.connected) {
+      console.log("Trying socket approach");
+      try {
+        socket.emit("game_start", {
+          roomId: currentGame.roomId,
+          sessionId
+        });
+      } catch (err) {
+        console.error("Socket emit error:", err);
+      }
+    }
+    
+    // 2. Direct API fallback - this should work even if socket fails
+    console.log("Trying direct API approach");
+    fetch(`http://localhost:4000/api/games/${currentGame.roomId}/start`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ sessionId }),
+    })
+    .then(response => {
+      if (!response.ok) {
+        return response.json().then(err => {
+          throw new Error(err.error || 'Failed to start game');
+        });
+      }
+      return response.json();
+    })
+    .then(data => {
+      console.log('Game started via API:', data);
+    })
+    .catch(error => {
+      console.error('Error starting game via API:', error);
+      setErrorMessage(error.message);
+    });
   };
 
   // Add this handler function
@@ -506,7 +609,24 @@ export default function Home() {
         return (
           <div className="max-w-md mx-auto bg-white p-8 rounded-lg shadow-md">
             <h1 className="text-2xl font-bold mb-6 text-center">Waiting Room</h1>
-            <div className="mb-6">
+            <div className="mb-6 relative">
+              <div className="absolute top-0 right-0">
+                <button 
+                  onClick={() => {
+                    console.log("Debug info:", {
+                      socketId: socket?.id,
+                      socketConnected: socket?.connected,
+                      sessionId,
+                      gameHost: currentGame?.host,
+                      isHost: currentGame?.host === sessionId,
+                      players: currentGame?.players
+                    });
+                  }}
+                  className="text-xs text-gray-400 hover:text-gray-600"
+                >
+                  Debug
+                </button>
+              </div>
               <p className="text-center mb-2">Game Code:</p>
               <p className="text-center text-2xl font-bold mb-4">{gameCode}</p>
               <p className="text-center text-sm text-gray-500 mb-6">
@@ -514,7 +634,7 @@ export default function Home() {
               </p>
             </div>
             <div className="mb-6">
-              <h2 className="text-xl font-semibold mb-2">Players:</h2>
+              <h2 className="text-xl font-semibold mb-2">Players ({currentGame?.players.length || 0}):</h2>
               <ul className="border rounded-lg divide-y">
                 {currentGame?.players.map((player) => (
                   <li key={player.id} className="p-3 flex justify-between items-center">
@@ -526,19 +646,121 @@ export default function Home() {
                 ))}
               </ul>
             </div>
+            
+            {/* Socket Test Button */}
+            <button
+              className="w-full mb-4 bg-gray-200 text-gray-800 py-2 rounded-lg hover:bg-gray-300 transition"
+              onClick={() => {
+                console.log("Test socket connection");
+                if (socket) {
+                  socket.emit('test_connection', { 
+                    userId: sessionId,
+                    timestamp: new Date().toISOString() 
+                  });
+                } else {
+                  setErrorMessage("Socket not connected!");
+                }
+              }}
+            >
+              Test Connection
+            </button>
+      
             {currentGame?.host === sessionId && (
-              <button
-                className="w-full bg-green-500 text-white py-2 rounded-lg hover:bg-green-600 transition"
-                disabled={currentGame.players.length < 2}
-                onClick={() => {
-                  console.log("Start button clicked");
-                  handleStartGame();
-                }}
-              >
-                Start Game
-              </button>
+              <>
+                <button
+                  className="w-full bg-green-500 text-white py-2 rounded-lg hover:bg-green-600 transition"
+                  disabled={currentGame.players.length < 2}
+                  onClick={() => {
+                    console.log("Start Game button clicked - basic test");
+                    
+                    // Very simple direct event emission
+                    if (socket && currentGame?.roomId) {
+                      try {
+                        console.log("Emitting game_start event");
+                        socket.emit('game_start', {
+                          roomId: currentGame.roomId,
+                          sessionId
+                        });
+                        console.log("Event emitted successfully");
+                      } catch (e) {
+                        console.error("Error emitting event:", e);
+                        setErrorMessage("Failed to start game: " + (e instanceof Error ? e.message : 'Unknown error'));
+                      }
+                    } else {
+                      console.error("Cannot start game - missing dependencies:", {
+                        socket: !!socket,
+                        socketConnected: socket?.connected,
+                        currentGame: !!currentGame,
+                        roomId: currentGame?.roomId
+                      });
+                      setErrorMessage("Failed to start game: Missing connection data");
+                    }
+                  }}
+                >
+                  {currentGame.players.length < 2 
+                    ? 'Need at least 2 players' 
+                    : 'Start Game'}
+                </button>
+                
+                <p className="text-xs text-gray-500 mt-2 text-center">
+                  You are the host. Click to start when ready.
+                </p>
+              </>
             )}
+            
+            {errorMessage && (
+              <div className="mt-4 p-2 bg-red-50 border border-red-200 rounded text-red-600 text-sm">
+                {errorMessage}
+              </div>
+            )}
+            
             {renderLogoutButton()}
+
+            {/* Add this to your waiting room UI */}
+            <button
+              className="mt-2 w-full bg-gray-200 text-gray-800 py-2 rounded-lg"
+              onClick={() => {
+                if (socket && currentGame?.roomId) {
+                  socket.emit('check_room', { 
+                    roomId: currentGame.roomId
+                  });
+                } else {
+                  console.error("Cannot check room - missing data");
+                }
+              }}
+            >
+              Check Room Status
+            </button>
+
+            {/* Add this to your waiting room */}
+            <button
+              className="mt-2 w-full bg-gray-200 text-gray-800 py-2 rounded-lg"
+              onClick={() => {
+                console.log('Current sessionId:', sessionId);
+                if (socket) {
+                  socket.emit('check_auth', { sessionId });
+                }
+              }}
+            >
+              Check Socket Auth
+            </button>
+
+            {/* Add this to your waiting room */}
+            <button
+              className="mt-2 w-full bg-blue-200 text-blue-800 py-2 rounded-lg"
+              onClick={() => {
+                console.log('Refreshing game state');
+                if (socket && currentGame?.roomId) {
+                  // Force refresh game state
+                  socket.emit('request_game_state', { roomId: currentGame.roomId });
+                  
+                  // Also check room
+                  socket.emit('check_room', { roomId: currentGame.roomId });
+                }
+              }}
+            >
+              Refresh Game State
+            </button>
           </div>
         );
 
