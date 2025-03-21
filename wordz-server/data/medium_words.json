@@ -232,5 +232,366 @@
       "difficulty": "medium",
       "definition": "Worthy of attention because unusual or special in some way.",
       "partOfSpeech": "adjective"
+    },
+    {
+      "word": "sufficient",
+      "difficulty": "medium",
+      "definition": "Enough for a particular purpose; adequate.",
+      "partOfSpeech": "adjective"
+    },
+    {
+      "word": "temporary",
+      "difficulty": "medium",
+      "definition": "Lasting for only a limited period of time; not permanent.",
+      "partOfSpeech": "adjective"
+    },
+    {
+      "word": "various",
+      "difficulty": "medium",
+      "definition": "Different from one another; of different kinds or sorts.",
+      "partOfSpeech": "adjective"
+    },
+    {
+      "word": "accommodate",
+      "difficulty": "medium",
+      "definition": "Provide lodging or sufficient space for; adjust to needs or circumstances.",
+      "partOfSpeech": "verb"
+    },
+    {
+      "word": "brilliant",
+      "difficulty": "medium",
+      "definition": "Exceptionally clever, talented, or impressive.",
+      "partOfSpeech": "adjective"
+    },
+    {
+      "word": "contagious",
+      "difficulty": "medium",
+      "definition": "Able to be transmitted by direct or indirect contact; likely to spread to and affect others.",
+      "partOfSpeech": "adjective"
+    },
+    {
+      "word": "deceive",
+      "difficulty": "medium",
+      "definition": "Deliberately cause someone to believe something that is not true.",
+      "partOfSpeech": "verb"
+    },
+    {
+      "word": "excessive",
+      "difficulty": "medium",
+      "definition": "More than is necessary, normal, or desirable; immoderate.",
+      "partOfSpeech": "adjective"
+    },
+    {
+      "word": "feasible",
+      "difficulty": "medium",
+      "definition": "Possible and practical to do easily or conveniently.",
+      "partOfSpeech": "adjective"
+    },
+    {
+      "word": "genuine",
+      "difficulty": "medium",
+      "definition": "Truly what something is said to be; authentic.",
+      "partOfSpeech": "adjective"
+    },
+    {
+      "word": "hierarchy",
+      "difficulty": "medium",
+      "definition": "A system in which people or things are arranged according to their importance.",
+      "partOfSpeech": "noun"
+    },
+    {
+      "word": "influence",
+      "difficulty": "medium",
+      "definition": "The capacity to have an effect on the character, development, or behavior of someone or something.",
+      "partOfSpeech": "noun"
+    },
+    {
+      "word": "jealousy",
+      "difficulty": "medium",
+      "definition": "The state or feeling of being envious of someone or their achievements and advantages.",
+      "partOfSpeech": "noun"
+    },
+    {
+      "word": "knowledge",
+      "difficulty": "medium",
+      "definition": "Facts, information, and skills acquired through experience or education.",
+      "partOfSpeech": "noun"
+    },
+    {
+      "word": "leisure",
+      "difficulty": "medium",
+      "definition": "Time when one is not working or occupied; free time.",
+      "partOfSpeech": "noun"
+    },
+    {
+      "word": "magnificent",
+      "difficulty": "medium",
+      "definition": "Extremely beautiful, elaborate, or impressive.",
+      "partOfSpeech": "adjective"
+    },
+    {
+      "word": "necessary",
+      "difficulty": "medium",
+      "definition": "Needed to be done, achieved, or present; essential.",
+      "partOfSpeech": "adjective"
+    },
+    {
+      "word": "occasion",
+      "difficulty": "medium",
+      "definition": "A particular time or instance of an event.",
+      "partOfSpeech": "noun"
+    },
+    {
+      "word": "peculiar",
+      "difficulty": "medium",
+      "definition": "Strange or odd; unusual.",
+      "partOfSpeech": "adjective"
+    },
+    {
+      "word": "quarantine",
+      "difficulty": "medium",
+      "definition": "A state, period, or place of isolation in which people or animals that may have been exposed to infectious disease are placed.",
+      "partOfSpeech": "noun"
+    },
+    {
+      "word": "relevant",
+      "difficulty": "medium",
+      "definition": "Closely connected or appropriate to what is being done or considered.",
+      "partOfSpeech": "adjective"
+    },
+    {
+      "word": "simultaneous",
+      "difficulty": "medium",
+      "definition": "Occurring, operating, or done at the same time.",
+      "partOfSpeech": "adjective"
+    },
+    {
+      "word": "tolerate",
+      "difficulty": "medium",
+      "definition": "Allow the existence, occurrence, or practice of something that one dislikes or disagrees with without interference.",
+      "partOfSpeech": "verb"
+    },
+    {
+      "word": "ultimately",
+      "difficulty": "medium",
+      "definition": "Finally; in the end.",
+      "partOfSpeech": "adverb"
+    },
+    {
+      "word": "vulnerable",
+      "difficulty": "medium",
+      "definition": "Exposed to the possibility of being attacked or harmed, either physically or emotionally.",
+      "partOfSpeech": "adjective"
+    },
+    {
+      "word": "advantageous",
+      "difficulty": "medium",
+      "definition": "Providing an advantage; beneficial; useful.",
+      "partOfSpeech": "adjective"
+    },
+    {
+      "word": "bewildered",
+      "difficulty": "medium",
+      "definition": "Perplexed and confused; very puzzled.",
+      "partOfSpeech": "adjective"
+    },
+    {
+      "word": "catastrophe",
+      "difficulty": "medium",
+      "definition": "An event causing great and often sudden damage or suffering; a disaster.",
+      "partOfSpeech": "noun"
+    },
+    {
+      "word": "departure",
+      "difficulty": "medium",
+      "definition": "The action of leaving, especially to start a journey.",
+      "partOfSpeech": "noun"
+    },
+    {
+      "word": "emphasize",
+      "difficulty": "medium",
+      "definition": "Give special importance or prominence to something in speaking or writing.",
+      "partOfSpeech": "verb"
+    },
+    {
+      "word": "frequency",
+      "difficulty": "medium",
+      "definition": "The rate at which something occurs or is repeated over a particular period of time or in a given sample.",
+      "partOfSpeech": "noun"
+    },
+    {
+      "word": "generous",
+      "difficulty": "medium",
+      "definition": "Showing a readiness to give more of something than is strictly necessary or expected.",
+      "partOfSpeech": "adjective"
+    },
+    {
+      "word": "hesitant",
+      "difficulty": "medium",
+      "definition": "Tentative, unsure, or slow in acting or speaking.",
+      "partOfSpeech": "adjective"
+    },
+    {
+      "word": "ingredient",
+      "difficulty": "medium",
+      "definition": "Any of the foods or substances that are combined to make a particular dish.",
+      "partOfSpeech": "noun"
+    },
+    {
+      "word": "journalist",
+      "difficulty": "medium",
+      "definition": "A person who writes for newspapers, magazines, or news websites or prepares news to be broadcast.",
+      "partOfSpeech": "noun"
+    },
+    {
+      "word": "liability",
+      "difficulty": "medium",
+      "definition": "The state of being legally responsible for something; a person or thing whose presence or behavior is likely to cause embarrassment or put one at a disadvantage.",
+      "partOfSpeech": "noun"
+    },
+    {
+      "word": "maintenance",
+      "difficulty": "medium",
+      "definition": "The process of maintaining or preserving someone or something, or the state of being maintained.",
+      "partOfSpeech": "noun"
+    },
+    {
+      "word": "negligence",
+      "difficulty": "medium",
+      "definition": "Failure to take proper care in doing something.",
+      "partOfSpeech": "noun"
+    },
+    {
+      "word": "opportunity",
+      "difficulty": "medium",
+      "definition": "A set of circumstances that makes it possible to do something.",
+      "partOfSpeech": "noun"
+    },
+    {
+      "word": "persistent",
+      "difficulty": "medium",
+      "definition": "Continuing firmly or obstinately in a course of action in spite of difficulty or opposition.",
+      "partOfSpeech": "adjective"
+    },
+    {
+      "word": "resilient",
+      "difficulty": "medium",
+      "definition": "Able to withstand or recover quickly from difficult conditions.",
+      "partOfSpeech": "adjective"
+    },
+    {
+      "word": "sincere",
+      "difficulty": "medium",
+      "definition": "Free from pretense or deceit; proceeding from genuine feelings.",
+      "partOfSpeech": "adjective"
+    },
+    {
+      "word": "technique",
+      "difficulty": "medium",
+      "definition": "A way of carrying out a particular task, especially the execution or performance of an artistic work or a scientific procedure.",
+      "partOfSpeech": "noun"
+    },
+    {
+      "word": "underneath",
+      "difficulty": "medium",
+      "definition": "Located directly below or at a lower level than something else.",
+      "partOfSpeech": "preposition"
+    },
+    {
+      "word": "valuable",
+      "difficulty": "medium",
+      "definition": "Worth a great deal of money; extremely useful or important.",
+      "partOfSpeech": "adjective"
+    },
+    {
+      "word": "wander",
+      "difficulty": "medium",
+      "definition": "Walk or move in a leisurely, casual, or aimless way.",
+      "partOfSpeech": "verb"
+    },
+    {
+      "word": "abundant",
+      "difficulty": "medium",
+      "definition": "Present in large quantities; plentiful.",
+      "partOfSpeech": "adjective"
+    },
+    {
+      "word": "campaign",
+      "difficulty": "medium",
+      "definition": "A series of military operations intended to achieve a goal; an organized course of action to achieve a goal.",
+      "partOfSpeech": "noun"
+    },
+    {
+      "word": "discipline",
+      "difficulty": "medium",
+      "definition": "The practice of training people to obey rules or a code of behavior, using punishment to correct disobedience.",
+      "partOfSpeech": "noun"
+    },
+    {
+      "word": "equivalent",
+      "difficulty": "medium",
+      "definition": "Equal in value, amount, function, meaning, etc.",
+      "partOfSpeech": "adjective"
+    },
+    {
+      "word": "fascinate",
+      "difficulty": "medium",
+      "definition": "Attract the strong attention and interest of someone.",
+      "partOfSpeech": "verb"
+    },
+    {
+      "word": "impressive",
+      "difficulty": "medium",
+      "definition": "Evoking admiration through size, quality, or skill; grand, imposing, or awesome.",
+      "partOfSpeech": "adjective"
+    },
+    {
+      "word": "mischievous",
+      "difficulty": "medium",
+      "definition": "Causing or showing a fondness for causing trouble in a playful way.",
+      "partOfSpeech": "adjective"
+    },
+    {
+      "word": "parliament",
+      "difficulty": "medium",
+      "definition": "The supreme legislative body of some countries, consisting of elected representatives.",
+      "partOfSpeech": "noun"
+    },
+    {
+      "word": "possession",
+      "difficulty": "medium",
+      "definition": "The state of having, owning, or controlling something.",
+      "partOfSpeech": "noun"
+    },
+    {
+      "word": "ridiculous",
+      "difficulty": "medium",
+      "definition": "Deserving or inviting derision or mockery; absurd.",
+      "partOfSpeech": "adjective"
+    },
+    {
+      "word": "sovereign",
+      "difficulty": "medium",
+      "definition": "Possessing supreme or ultimate power.",
+      "partOfSpeech": "adjective"
+    },
+    {
+      "word": "throughout",
+      "difficulty": "medium",
+      "definition": "In every part of (a place or object); all through.",
+      "partOfSpeech": "preposition"
+    },
+    {
+      "word": "volunteer",
+      "difficulty": "medium",
+      "definition": "A person who freely offers to take part in an enterprise or undertake a task.",
+      "partOfSpeech": "noun"
+    },
+    {
+      "word": "accomplish",
+      "difficulty": "medium",
+      "definition": "Achieve or complete successfully.",
+      "partOfSpeech": "verb"
     }
+    
   ]

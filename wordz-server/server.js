@@ -504,10 +504,12 @@ io.on('connection', (socket) => {
     });
     
     // HANDLE GAME START 
-    socket.on('game_start', async ({ roomId, sessionId }) => {
+    socket.on('game_start', async ({ roomId, sessionId, difficulty, rounds }) => {
         try {
             console.log(`START GAME REQUEST RECEIVED for room ${roomId}`);
             console.log(`Requested by session ID: ${sessionId}`);
+            console.log(`Selected difficulty: ${difficulty || 'mixed'}`);
+            console.log(`Selected rounds: ${rounds || 5}`);
             console.log(`Socket ID: ${socket.id}`);
             
             // Get the game state
@@ -517,11 +519,24 @@ io.on('connection', (socket) => {
                 throw new Error(`Game with ID ${roomId} not found`);
             }
             
-            console.log(`Game found:`, JSON.stringify(game, null, 2)); // Log the full game object
+            console.log(`Game found:`, JSON.stringify(game, null, 2));
             console.log(`Host ID: ${game.host}, User ID: ${sessionId}`);
             console.log(`Host match? ${game.host === sessionId}`);
             
-            // Start the game (no host check temporarily for testing)
+            // Update game settings with the selected options
+            let settingsUpdated = false;
+            
+            if (difficulty && game.difficulty !== difficulty) {
+                await gameManager.updateGameSettings(roomId, { difficulty });
+                settingsUpdated = true;
+            }
+            
+            if (rounds && [5, 8, 10].includes(rounds) && game.totalRounds !== rounds) {
+                await gameManager.updateGameSettings(roomId, { rounds });
+                settingsUpdated = true;
+            }
+            
+            // Start the game
             await gameManager.startGame(roomId);
             console.log(`Game ${roomId} successfully started`);
         } catch (error) {
@@ -615,6 +630,39 @@ io.on('connection', (socket) => {
         }
       } catch (error) {
         console.error('Error sending game state:', error);
+      }
+    });
+
+    // Add this to your socket event handlers
+    socket.on('update_game_settings', async ({ roomId, settings }) => {
+      try {
+        // Verify the user is the host
+        const game = gameManager.getGameState(roomId);
+        if (!game) {
+          throw new Error(`Game with ID ${roomId} not found`);
+        }
+        
+        const userId = socket.data.sessionId || socket.id;
+        if (game.host !== userId) {
+          throw new Error('Only the host can update game settings');
+        }
+        
+        // Update the settings
+        await gameManager.updateGameSettings(roomId, settings);
+        
+        // Get updated game state
+        const updatedGame = gameManager.getGameState(roomId);
+        
+        // Notify all clients in the room
+        io.to(roomId).emit('game_settings_updated', {
+          game: updatedGame,
+          settings: settings
+        });
+        
+        console.log(`Game ${roomId} settings updated:`, settings);
+      } catch (error) {
+        console.error(`Error updating game settings: ${error.message}`);
+        socket.emit('error', { message: error.message });
       }
     });
 });

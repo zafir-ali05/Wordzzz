@@ -50,8 +50,29 @@ const GameSchema = new mongoose.Schema({
   },
   lastUpdated: {
     type: Date,
-    default: Date.now
+    default: Date.now,
+    index: { expires: '24h' } // Delete games after 24 hours of inactivity
+  },
+  difficulty: {
+    type: String,
+    enum: ['easy', 'medium', 'hard', 'expert', 'mixed'],
+    default: 'mixed'
   }
 });
 
 module.exports = mongoose.model('Game', GameSchema);
+
+// And update this field whenever the game is updated:
+// In your updateGameInDb method:
+async function updateGameInDb(roomId, update) {
+  try {
+    await Game.findOneAndUpdate(
+      { roomId }, 
+      { ...update, lastUpdated: new Date() }
+    );
+    return true;
+  } catch (error) {
+    console.error('Error updating game in database:', error);
+    return false;
+  }
+}

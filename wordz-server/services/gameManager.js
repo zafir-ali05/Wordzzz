@@ -40,6 +40,7 @@ class GameManager {
         currentRound: 0,
         totalRounds: settings.rounds || 5,
         maxPlayers: settings.maxPlayers || 8,
+        difficulty: settings.difficulty || 'mixed', // Store difficulty setting
         currentTurn: null,
         currentWord: null,
         guessedWords: [],
@@ -59,7 +60,8 @@ class GameManager {
         ],
         status: 'waiting',
         currentRound: 0,
-        totalRounds: settings.rounds || 5
+        totalRounds: settings.rounds || 5,
+        difficulty: settings.difficulty || 'mixed' // Store difficulty in DB
       });
       
       await game.save();
@@ -71,6 +73,46 @@ class GameManager {
     }
   }
   
+  // Add a method to update game settings
+  async updateGameSettings(roomId, settings) {
+    try {
+      const game = this.activeGames[roomId];
+      if (!game) {
+        throw new Error(`Game with ID ${roomId} not found`);
+      }
+      
+      // Track if we need to update the database
+      let needsDbUpdate = false;
+      let dbUpdate = {};
+      
+      // Update difficulty if provided
+      if (settings.difficulty) {
+        game.difficulty = settings.difficulty;
+        dbUpdate.difficulty = settings.difficulty;
+        needsDbUpdate = true;
+        console.log(`Game ${roomId} difficulty updated to ${settings.difficulty}`);
+      }
+      
+      // Update rounds if provided
+      if (settings.rounds && [5, 8, 10].includes(settings.rounds)) {
+        game.totalRounds = settings.rounds;
+        dbUpdate.totalRounds = settings.rounds;
+        needsDbUpdate = true;
+        console.log(`Game ${roomId} rounds updated to ${settings.rounds}`);
+      }
+      
+      // Update in database if needed
+      if (needsDbUpdate) {
+        await this.updateGameInDb(roomId, dbUpdate);
+      }
+      
+      return true;
+    } catch (error) {
+      console.error('Error updating game settings:', error);
+      throw error;
+    }
+  }
+
   // Get the current state of a game
   getGameState(roomId) {
     const game = this.activeGames[roomId];
@@ -159,12 +201,15 @@ class GameManager {
       game.currentRound = 1;
       game.currentTurn = 0;
       
-      // Get words for the game
+      // Get words for the game using the selected difficulty
       const wordCount = game.totalRounds * game.players.length;
-      console.log(`Fetching ${wordCount} words for the game`);
+      const difficulty = game.difficulty || 'mixed';
+      
+      console.log(`Fetching ${wordCount} words with difficulty: ${difficulty}`);
       
       try {
-        const gameWords = await WordService.getGameWords(wordCount, 'mixed', true);
+        // Pass the game's difficulty to the WordService
+        const gameWords = await WordService.getGameWords(wordCount, difficulty, false);
         console.log(`Successfully fetched ${gameWords.length} words`);
         
         // Store the words in the game object

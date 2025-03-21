@@ -6,7 +6,8 @@ import GameSounds from './utils/sounds';
 import Timer from './components/Timer';
 import WordDisplay from './components/WordDisplay';
 import { speakWord } from './utils/speechUtils';
-
+import DifficultySelector from './components/DifficultySelector';
+import RoundSelector from './components/RoundSelector';
 
 // Define interfaces for TypeScript
 interface Player {
@@ -56,6 +57,8 @@ export default function Home() {
   const [message, setMessage] = useState<string>('');
   const [spellAttempt, setSpellAttempt] = useState<string>('');
   const [speechEnabled, setSpeechEnabled] = useState<boolean>(true);
+  const [wordDifficulty, setWordDifficulty] = useState<string>('mixed');
+  const [gameRounds, setGameRounds] = useState<number>(5); // Default to 5 rounds
 
   // Verify existing session on mount
   useEffect(() => {
@@ -179,23 +182,34 @@ export default function Home() {
       setErrorMessage('Your session has expired. Please log in again.');
     });
 
-    // Words are now revealed to all non-active players
+    // Words are now revealed to all players with auto-pronunciation
     newSocket.on('word_revealed', (data) => {
       setCurrentWord(data.word);
       setWordDefinition(data.definition);
       setPartOfSpeech(data.partOfSpeech);
       
-      // Auto-pronounce the word for the active player if speech is enabled
-      if (speechEnabled && currentGame?.players[currentGame.currentTurn]?.id === sessionId) {
-        setTimeout(() => {
+      // Determine if current user is active player
+      const isActivePlayer = sessionId === currentGame?.players[currentGame?.currentTurn]?.id;
+      
+      // Auto-pronounce the word with a 1-second delay
+      // For active player, this is critical since they can't see the word!
+      setTimeout(() => {
+        if (speechEnabled) {
           speakWord(data.word);
-        }, 500); // Slight delay for better UX
-      }
+          console.log('Auto-pronouncing word:', data.word);
+        }
+      }, 1000); // 1 second delay
     });
 
     // Timer updates
     newSocket.on('timer_update', (data) => {
       setTimeRemaining(data.timeRemaining);
+      
+      // Play timer sound when 10 seconds remain
+      if (data.timeRemaining === 11) {
+        GameSounds.playTimer();
+        console.log('Timer warning sound played - 11 seconds remaining');
+      }
     });
 
     // Attempt results include more details
@@ -206,7 +220,6 @@ export default function Home() {
       if (correct) {
         GameSounds.playCorrect();
       } else if (timedOut) {
-        GameSounds.playTimer();
         setMessage(`Time's up! The word was "${word}"`);
       } else {
         GameSounds.playIncorrect();
@@ -296,6 +309,21 @@ export default function Home() {
       console.log('Received game state update:', data);
       if (data.game) {
         setCurrentGame(data.game);
+      }
+    });
+
+    // Add this to your socket event listeners in useEffect
+    newSocket.on('game_settings_updated', (data: { game: Game; settings: any }) => {
+      console.log('Game settings updated:', data);
+      setCurrentGame(data.game);
+      
+      // Update the local difficulty state if it was changed
+      if (data.settings.difficulty) {
+        setWordDifficulty(data.settings.difficulty);
+      }
+
+      if (data.settings?.rounds) {
+        setGameRounds(data.settings.rounds);
       }
     });
 
@@ -472,50 +500,43 @@ export default function Home() {
   const handleStartGame = () => {
     console.log("Start game function called");
     
+    if (!socket) {
+      console.error("No socket connection");
+      return;
+    }
+    
     if (!currentGame?.roomId) {
       console.error("No game room ID available");
       return;
     }
     
-    // Try both socket and direct API approaches
-    
-    // 1. Socket approach
-    if (socket && socket.connected) {
-      console.log("Trying socket approach");
-      try {
-        socket.emit("game_start", {
-          roomId: currentGame.roomId,
-          sessionId
-        });
-      } catch (err) {
-        console.error("Socket emit error:", err);
-      }
+    if (!sessionId) {
+      console.error("No session ID available");
+      return;
     }
     
-    // 2. Direct API fallback - this should work even if socket fails
-    console.log("Trying direct API approach");
-    fetch(`http://localhost:4000/api/games/${currentGame.roomId}/start`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({ sessionId }),
-    })
-    .then(response => {
-      if (!response.ok) {
-        return response.json().then(err => {
-          throw new Error(err.error || 'Failed to start game');
-        });
-      }
-      return response.json();
-    })
-    .then(data => {
-      console.log('Game started via API:', data);
-    })
-    .catch(error => {
-      console.error('Error starting game via API:', error);
-      setErrorMessage(error.message);
+    // Log everything in a simple format
+    console.log("Preparing to emit game_start with:", {
+      roomId: currentGame.roomId,
+      sessionId: sessionId,
+      difficulty: wordDifficulty,
+      rounds: gameRounds,
+      socket_connected: socket.connected,
+      socket_id: socket.id
     });
+    
+    // Use a very simple emission with try-catch
+    try {
+      socket.emit("game_start", {
+        roomId: currentGame.roomId,
+        sessionId: sessionId,
+        difficulty: wordDifficulty,
+        rounds: gameRounds
+      });
+      console.log("Emission completed");
+    } catch (err) {
+      console.error("Socket emission error:", err);
+    }
   };
 
   // Add this handler function
@@ -523,6 +544,36 @@ export default function Home() {
     setSpeechEnabled(!speechEnabled);
     if (speechEnabled) {
       window.speechSynthesis.cancel(); // Stop any current speech
+    }
+  };
+
+  // Add a function to handle difficulty changes
+  const handleDifficultyChange = (difficulty: string) => {
+    setWordDifficulty(difficulty);
+    
+    // If we're in a game, update the server
+    if (currentGame && socket) {
+      socket.emit('update_game_settings', {
+        roomId: currentGame.roomId,
+        settings: {
+          difficulty: difficulty
+        }
+      });
+    }
+  };
+
+  // Add a function to handle rounds changes
+  const handleRoundsChange = (rounds: number) => {
+    console.log('Changing rounds to:', rounds);
+    setGameRounds(rounds);
+    
+    if (socket && currentGame?.roomId) {
+      socket.emit('update_game_settings', {
+        roomId: currentGame.roomId,
+        settings: {
+          rounds: rounds
+        }
+      });
     }
   };
 
@@ -633,6 +684,26 @@ export default function Home() {
                 Share this code with friends to join your game
               </p>
             </div>
+            
+            {/* Only show game settings to the host */}
+            {currentGame?.host === sessionId && (
+              <div className="mb-6 p-4 bg-gray-50 border border-gray-200 rounded-lg">
+                <h2 className="text-lg font-semibold mb-4">Game Settings</h2>
+                
+                {/* Difficulty selector */}
+                <DifficultySelector 
+                  onSelect={handleDifficultyChange} 
+                  selectedDifficulty={wordDifficulty}
+                />
+                
+                {/* Round selector */}
+                <RoundSelector
+                  onSelect={handleRoundsChange}
+                  selectedRounds={gameRounds}
+                />
+              </div>
+            )}
+            
             <div className="mb-6">
               <h2 className="text-xl font-semibold mb-2">Players ({currentGame?.players.length || 0}):</h2>
               <ul className="border rounded-lg divide-y">
@@ -671,30 +742,8 @@ export default function Home() {
                   className="w-full bg-green-500 text-white py-2 rounded-lg hover:bg-green-600 transition"
                   disabled={currentGame.players.length < 2}
                   onClick={() => {
-                    console.log("Start Game button clicked - basic test");
-                    
-                    // Very simple direct event emission
-                    if (socket && currentGame?.roomId) {
-                      try {
-                        console.log("Emitting game_start event");
-                        socket.emit('game_start', {
-                          roomId: currentGame.roomId,
-                          sessionId
-                        });
-                        console.log("Event emitted successfully");
-                      } catch (e) {
-                        console.error("Error emitting event:", e);
-                        setErrorMessage("Failed to start game: " + (e instanceof Error ? e.message : 'Unknown error'));
-                      }
-                    } else {
-                      console.error("Cannot start game - missing dependencies:", {
-                        socket: !!socket,
-                        socketConnected: socket?.connected,
-                        currentGame: !!currentGame,
-                        roomId: currentGame?.roomId
-                      });
-                      setErrorMessage("Failed to start game: Missing connection data");
-                    }
+                    console.log(`Starting game with ${gameRounds} rounds and difficulty: ${wordDifficulty}`);
+                    handleStartGame();
                   }}
                 >
                   {currentGame.players.length < 2 
@@ -703,7 +752,9 @@ export default function Home() {
                 </button>
                 
                 <p className="text-xs text-gray-500 mt-2 text-center">
-                  You are the host. Click to start when ready.
+                  {wordDifficulty !== 'mixed' 
+                    ? `Game will use ${wordDifficulty} difficulty words` 
+                    : 'Game will use a mix of all difficulty levels'} with {gameRounds} rounds
                 </p>
               </>
             )}
@@ -765,6 +816,9 @@ export default function Home() {
         );
 
       case 'game':
+        // Determine if the current user is the active player
+        const isActivePlayer = sessionId === currentGame?.players[currentGame?.currentTurn]?.id;
+
         return (
           <div className="max-w-xl mx-auto bg-white p-8 rounded-lg shadow-md">
             <h1 className="text-2xl font-bold mb-6 text-center">Spelling Game</h1>
@@ -779,11 +833,12 @@ export default function Home() {
             {/* Timer Visualization */}
             <Timer timeRemaining={timeRemaining} maxTime={30} />
 
-            {/* Word Display */}
+            {/* Word Display - Now passing isActivePlayer prop */}
             <WordDisplay 
               word={currentWord} 
               partOfSpeech={partOfSpeech} 
-              definition={wordDefinition} 
+              definition={wordDefinition}
+              isActivePlayer={isActivePlayer}
             />
       
             {/* Current Player Info */}
@@ -791,26 +846,17 @@ export default function Home() {
               {currentGame && currentGame.players && currentGame.players[currentGame.currentTurn] && (
                 <p className="font-medium">
                   Current player: <span className="font-bold">{currentGame.players[currentGame.currentTurn].username}</span>
+                  {isActivePlayer && <span className="ml-2 text-xs bg-purple-100 text-purple-800 px-2 py-1 rounded">You're up!</span>}
                 </p>
               )}
             </div>
             
             {/* Spelling Input (only show for current player) */}
-            {currentGame && sessionId === currentGame.players[currentGame.currentTurn]?.id && (
+            {isActivePlayer && (
               <form onSubmit={handleSpellingAttempt} className="mb-8">
                 <div className="mb-4">
                   <div className="flex justify-between items-center mb-2">
-                    <label htmlFor="attempt" className="block text-gray-700">Your Spelling</label>
-                    <button 
-                      type="button"
-                      onClick={() => speakWord(currentWord)}
-                      className="text-sm flex items-center text-blue-600 hover:text-blue-800"
-                    >
-                      <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 mr-1" viewBox="0 0 20 20" fill="currentColor">
-                        <path fillRule="evenodd" d="M9.383 3.076A1 1 0 0110 4v12a1 1 0 01-1.707.707L4.586 13H2a1 1 0 01-1-1V8a1 1 0 011-1h2.586l3.707-3.707a1 1 0 011.09-.217zM14.657 2.929a1 1 0 011.414 0A9.972 9.972 0 0119 10a9.972 9.972 0 01-2.929 7.071 1 1 0 01-1.414-1.414A7.971 7.971 0 0017 10c0-2.21-.894-4.208-2.343-5.657a1 1 0 010-1.414z" clipRule="evenodd" />
-                      </svg>
-                      Repeat Word
-                    </button>
+                    <label htmlFor="attempt" className="block text-gray-700 font-medium">Your Spelling</label>
                   </div>
                   <input
                     id="attempt"
@@ -831,6 +877,13 @@ export default function Home() {
                   Submit
                 </button>
               </form>
+            )}
+
+            {/* For non-active players, show a waiting message */}
+            {!isActivePlayer && (
+              <div className="mb-8 p-4 bg-gray-50 border border-gray-200 rounded-lg text-center">
+                <p>Waiting for {currentGame?.players[currentGame?.currentTurn]?.username} to spell the word...</p>
+              </div>
             )}
             
             {/* Attempt Results */}

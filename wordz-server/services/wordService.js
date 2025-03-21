@@ -28,31 +28,59 @@ class WordService {
       
       try {
         let query = {};
+        let availableWords = [];
+        
         if (difficulty !== 'mixed') {
+          // Get words of specific difficulty
           query.difficulty = difficulty;
+          
+          // First, count how many words are available with this difficulty
+          const totalAvailable = await Word.countDocuments(query);
+          console.log(`Found ${totalAvailable} ${difficulty} words in database`);
+          
+          // Try to get ALL words of this difficulty up to 100 max
+          // Instead of getting just what we need, get everything available
+          if (totalAvailable > 0) {
+            // Get all words of this difficulty (increased limit to get all 40 words)
+            const allWords = await Word.find(query).limit(100);
+            console.log(`Fetched ${allWords.length} ${difficulty} words from database`);
+            
+            // Shuffle words to get random selection
+            availableWords = WordService.shuffleArray(allWords);
+            
+            // Use ALL available words, not just the count requested
+            // We'll now return the entire set of shuffled words
+            console.log(`Using all ${availableWords.length} available words instead of limiting to ${count}`);
+            
+            // Return all available words (max 100)
+            return availableWords;
+          }
+        } else {
+          // For mixed difficulty, get more from each category
+          const difficulties = ['easy', 'medium', 'hard', 'expert'];
+          
+          // Get all available words from each difficulty (up to 40 each)
+          for (const diff of difficulties) {
+            const diffWords = await Word.find({ difficulty: diff }).limit(40);
+            availableWords = [...availableWords, ...diffWords];
+          }
+          
+          // Shuffle all the words
+          availableWords = WordService.shuffleArray(availableWords);
+          
+          // Return all available words (after shuffling)
+          console.log(`Using all ${availableWords.length} available mixed words`);
+          return availableWords;
         }
         
-        // Attempt to fetch words from database
-        const words = await Word.aggregate([
-          { $match: query },
-          { $sample: { size: count } }
-        ]);
-        
-        console.log(`Found ${words.length} words from database`);
-        
-        // If we have enough words, return them
-        if (words.length >= count) {
-          return words;
-        }
-        
-        // If we don't have enough words, use fallbacks to fill the gap
-        console.log(`Not enough words from database, using ${count - words.length} fallbacks`);
-        return [...words, ...fallbackWords.slice(0, count - words.length)];
-      } catch (error) {
-        console.error('Database error fetching words:', error);
+        // If we don't have any words, use fallbacks
+        console.log(`No words from database, using fallbacks`);
+        return fallbackWords;
+      } catch (dbError) {
+        console.error('Database error fetching words:', dbError);
         // Use fallback words if database query fails
-        console.log(`Using ${Math.min(count, fallbackWords.length)} fallback words`);
-        return fallbackWords.slice(0, Math.min(count, fallbackWords.length));
+        console.log(`Using fallback words due to database error`);
+        return fallbackWords;
       }
     } catch (error) {
       console.error('Error in WordService.getGameWords:', error);

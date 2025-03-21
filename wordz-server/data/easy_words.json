@@ -238,5 +238,359 @@
       "difficulty": "easy",
       "definition": "A white liquid produced by female mammals for feeding their young.",
       "partOfSpeech": "noun"
+    },
+    {
+      "word": "pen",
+      "difficulty": "easy",
+      "definition": "An instrument for writing or drawing with ink.",
+      "partOfSpeech": "noun"
+    },
+    {
+      "word": "desk",
+      "difficulty": "easy",
+      "definition": "A piece of furniture with a flat or sloped surface used for writing or reading.",
+      "partOfSpeech": "noun"
+    },
+    {
+      "word": "chair",
+      "difficulty": "easy",
+      "definition": "A separate seat for one person, typically with a back and four legs.",
+      "partOfSpeech": "noun"
+    },
+    {
+      "word": "table",
+      "difficulty": "easy",
+      "definition": "A piece of furniture with a flat top supported by legs.",
+      "partOfSpeech": "noun"
+    },
+    {
+      "word": "bed",
+      "difficulty": "easy",
+      "definition": "A piece of furniture for sleep or rest, typically a framework with a mattress.",
+      "partOfSpeech": "noun"
+    },
+    {
+      "word": "hand",
+      "difficulty": "easy",
+      "definition": "The end part of a person's arm beyond the wrist, including the palm and fingers.",
+      "partOfSpeech": "noun"
+    },
+    {
+      "word": "foot",
+      "difficulty": "easy",
+      "definition": "The lower extremity of the leg below the ankle, on which a person stands or walks.",
+      "partOfSpeech": "noun"
+    },
+    {
+      "word": "nose",
+      "difficulty": "easy",
+      "definition": "The part of the face above the mouth, used for breathing and smelling.",
+      "partOfSpeech": "noun"
+    },
+    {
+      "word": "eye",
+      "difficulty": "easy",
+      "definition": "The organ of sight, a paired globe-like structure in the head.",
+      "partOfSpeech": "noun"
+    },
+    {
+      "word": "ear",
+      "difficulty": "easy",
+      "definition": "The organ of hearing and balance in humans and other vertebrates.",
+      "partOfSpeech": "noun"
+    },
+    {
+      "word": "box",
+      "difficulty": "easy",
+      "definition": "A container with a flat base and sides, typically square or rectangular and having a lid.",
+      "partOfSpeech": "noun"
+    },
+    {
+      "word": "toy",
+      "difficulty": "easy",
+      "definition": "An object for a child to play with, typically a model or miniature replica of something.",
+      "partOfSpeech": "noun"
+    },
+    {
+      "word": "hat",
+      "difficulty": "easy",
+      "definition": "A covering for the head worn for warmth, as a fashion item, or as part of a uniform.",
+      "partOfSpeech": "noun"
+    },
+    {
+      "word": "coat",
+      "difficulty": "easy",
+      "definition": "An outer garment worn on the upper body, typically having sleeves and fastening down the front.",
+      "partOfSpeech": "noun"
+    },
+    {
+      "word": "shoe",
+      "difficulty": "easy",
+      "definition": "A covering for the foot, typically made of leather, with a sturdy sole and not reaching above the ankle.",
+      "partOfSpeech": "noun"
+    },
+    {
+      "word": "sock",
+      "difficulty": "easy",
+      "definition": "A garment for the foot and lower part of the leg, typically knitted.",
+      "partOfSpeech": "noun"
+    },
+    {
+      "word": "baby",
+      "difficulty": "easy",
+      "definition": "A very young child, especially one newly or recently born.",
+      "partOfSpeech": "noun"
+    },
+    {
+      "word": "girl",
+      "difficulty": "easy",
+      "definition": "A female child or young woman.",
+      "partOfSpeech": "noun"
+    },
+    {
+      "word": "boy",
+      "difficulty": "easy",
+      "definition": "A male child or young man.",
+      "partOfSpeech": "noun"
+    },
+    {
+      "word": "man",
+      "difficulty": "easy",
+      "definition": "An adult male human being.",
+      "partOfSpeech": "noun"
+    },
+    {
+      "word": "woman",
+      "difficulty": "easy",
+      "definition": "An adult female human being.",
+      "partOfSpeech": "noun"
+    },
+    {
+      "word": "old",
+      "difficulty": "easy",
+      "definition": "Having lived for a long time; no longer young.",
+      "partOfSpeech": "adjective"
+    },
+    {
+      "word": "new",
+      "difficulty": "easy",
+      "definition": "Not existing before; made, introduced, or discovered recently or now for the first time.",
+      "partOfSpeech": "adjective"
+    },
+    {
+      "word": "fast",
+      "difficulty": "easy",
+      "definition": "Moving or capable of moving at high speed.",
+      "partOfSpeech": "adjective"
+    },
+    {
+      "word": "slow",
+      "difficulty": "easy",
+      "definition": "Moving or operating at a low speed; not quick.",
+      "partOfSpeech": "adjective"
+    },
+    {
+      "word": "sky",
+      "difficulty": "easy",
+      "definition": "The region of the atmosphere and outer space seen from the earth.",
+      "partOfSpeech": "noun"
+    },
+    {
+      "word": "star",
+      "difficulty": "easy",
+      "definition": "A fixed luminous point in the night sky that is a large, remote incandescent body like the sun.",
+      "partOfSpeech": "noun"
+    },
+    {
+      "word": "rain",
+      "difficulty": "easy",
+      "definition": "The condensed moisture of the atmosphere falling visibly in separate drops.",
+      "partOfSpeech": "noun"
+    },
+    {
+      "word": "snow",
+      "difficulty": "easy",
+      "definition": "Atmospheric water vapor frozen into ice crystals and falling in light white flakes.",
+      "partOfSpeech": "noun"
+    },
+    {
+      "word": "wind",
+      "difficulty": "easy",
+      "definition": "The perceptible natural movement of the air, especially in the form of a current of air blowing from a particular direction.",
+      "partOfSpeech": "noun"
+    },
+    {
+      "word": "farm",
+      "difficulty": "easy",
+      "definition": "An area of land and its buildings used for growing crops and rearing animals.",
+      "partOfSpeech": "noun"
+    },
+    {
+      "word": "cow",
+      "difficulty": "easy",
+      "definition": "A fully grown female animal of a domesticated breed of ox, used as a source of milk or beef.",
+      "partOfSpeech": "noun"
+    },
+    {
+      "word": "pig",
+      "difficulty": "easy",
+      "definition": "An omnivorous domesticated hoofed mammal with sparse bristly hair and a flat snout.",
+      "partOfSpeech": "noun"
+    },
+    {
+      "word": "ship",
+      "difficulty": "easy",
+      "definition": "A large boat for transporting people or goods by sea.",
+      "partOfSpeech": "noun"
+    },
+    {
+      "word": "boat",
+      "difficulty": "easy",
+      "definition": "A small vessel for traveling on water, propelled by oars, sails, or an engine.",
+      "partOfSpeech": "noun"
+    },
+    {
+      "word": "swim",
+      "difficulty": "easy",
+      "definition": "Propel the body through water by using the limbs.",
+      "partOfSpeech": "verb"
+    },
+    {
+      "word": "moon",
+      "difficulty": "easy",
+      "definition": "The natural satellite of the earth, visible by reflected light from the sun.",
+      "partOfSpeech": "noun"
+    },
+    {
+      "word": "road",
+      "difficulty": "easy",
+      "definition": "A wide way leading from one place to another, especially one with a prepared surface.",
+      "partOfSpeech": "noun"
+    },
+    {
+      "word": "sing",
+      "difficulty": "easy",
+      "definition": "Make musical sounds with the voice, especially words with a set tune.",
+      "partOfSpeech": "verb"
+    },
+    {
+      "word": "cake",
+      "difficulty": "easy",
+      "definition": "An item of soft sweet food made from a mixture of flour, fat, eggs, sugar, and other ingredients, baked and sometimes iced or decorated.",
+      "partOfSpeech": "noun"
+    },
+    {
+      "word": "soap",
+      "difficulty": "easy",
+      "definition": "A substance used with water for washing and cleaning, made of a compound of natural oils or fats.",
+      "partOfSpeech": "noun"
+    },
+    {
+      "word": "bath",
+      "difficulty": "easy",
+      "definition": "A large container for water, used for immersing and washing the body.",
+      "partOfSpeech": "noun"
+    },
+    {
+      "word": "thin",
+      "difficulty": "easy",
+      "definition": "Having little thickness or extent from one surface to the opposite; not thick.",
+      "partOfSpeech": "adjective"
+    },
+    {
+      "word": "tall",
+      "difficulty": "easy",
+      "definition": "Of great or more than average height, especially (with reference to an object) relative to width.",
+      "partOfSpeech": "adjective"
+    },
+    {
+      "word": "short",
+      "difficulty": "easy",
+      "definition": "Measuring a small distance from end to end.",
+      "partOfSpeech": "adjective"
+    },
+    {
+      "word": "long",
+      "difficulty": "easy",
+      "definition": "Measuring a great distance from end to end.",
+      "partOfSpeech": "adjective"
+    },
+    {
+      "word": "wide",
+      "difficulty": "easy",
+      "definition": "Of great or more than average width.",
+      "partOfSpeech": "adjective"
+    },
+    {
+      "word": "soft",
+      "difficulty": "easy",
+      "definition": "Easy to mold, cut, compress, or fold; not hard or firm to the touch.",
+      "partOfSpeech": "adjective"
+    },
+    {
+      "word": "hard",
+      "difficulty": "easy",
+      "definition": "Solid, firm, and rigid; not easily broken, bent, or pierced.",
+      "partOfSpeech": "adjective"
+    },
+    {
+      "word": "wall",
+      "difficulty": "easy",
+      "definition": "A continuous vertical brick or stone structure that encloses or divides an area of land.",
+      "partOfSpeech": "noun"
+    },
+    {
+      "word": "floor",
+      "difficulty": "easy",
+      "definition": "The lower surface of a room, on which one may walk.",
+      "partOfSpeech": "noun"
+    },
+    {
+      "word": "roof",
+      "difficulty": "easy",
+      "definition": "The structure forming the upper covering of a building or vehicle.",
+      "partOfSpeech": "noun"
+    },
+    {
+      "word": "town",
+      "difficulty": "easy",
+      "definition": "A built-up area with a name, defined boundaries, and local government.",
+      "partOfSpeech": "noun"
+    },
+    {
+      "word": "city",
+      "difficulty": "easy",
+      "definition": "A large town, typically one that is important or has received city status.",
+      "partOfSpeech": "noun"
+    },
+    {
+      "word": "park",
+      "difficulty": "easy",
+      "definition": "A large public garden or area of land used for recreation.",
+      "partOfSpeech": "noun"
+    },
+    {
+      "word": "cook",
+      "difficulty": "easy",
+      "definition": "Prepare food by mixing, combining, and heating ingredients.",
+      "partOfSpeech": "verb"
+    },
+    {
+      "word": "face",
+      "difficulty": "easy",
+      "definition": "The front part of a person's head from the forehead to the chin.",
+      "partOfSpeech": "noun"
+    },
+    {
+      "word": "map",
+      "difficulty": "easy",
+      "definition": "A diagrammatic representation of an area of land or sea showing physical features.",
+      "partOfSpeech": "noun"
+    },
+    {
+      "word": "hope",
+      "difficulty": "easy",
+      "definition": "A feeling of expectation and desire for a certain thing to happen.",
+      "partOfSpeech": "noun"
     }
   ]

@@ -178,5 +178,353 @@
       "difficulty": "expert",
       "definition": "By means of X-ray imaging of the brain after air injection.",
       "partOfSpeech": "adverb"
+    },
+    {
+      "word": "blepharospasm",
+      "difficulty": "expert",
+      "definition": "Abnormal involuntary blinking or spasm of the eyelids.",
+      "partOfSpeech": "noun"
+    },
+    {
+      "word": "chiaroscurist",
+      "difficulty": "expert",
+      "definition": "An artist who specializes in chiaroscuro, the treatment of light and shade in drawing and painting.",
+      "partOfSpeech": "noun"
+    },
+    {
+      "word": "syzygy",
+      "difficulty": "expert",
+      "definition": "A conjunction or opposition of celestial bodies, especially the alignment of the sun, moon, and earth.",
+      "partOfSpeech": "noun"
+    },
+    {
+      "word": "pococurante",
+      "difficulty": "expert",
+      "definition": "A person who is indifferent or apathetic to what typically excites interest or emotion.",
+      "partOfSpeech": "noun"
+    },
+    {
+      "word": "eleemosynary",
+      "difficulty": "expert",
+      "definition": "Relating to or dependent on charity; charitable.",
+      "partOfSpeech": "adjective"
+    },
+    {
+      "word": "logorrhea",
+      "difficulty": "expert",
+      "definition": "Excessive and often incoherent talkativeness or wordiness.",
+      "partOfSpeech": "noun"
+    },
+    {
+      "word": "pneumonoultramicroscopicsilicovolcanokoniosis",
+      "difficulty": "expert",
+      "definition": "An alternative spelling of pneumonoultramicroscopicsilicovolcanoconiosis, a lung disease.",
+      "partOfSpeech": "noun"
+    },
+    {
+      "word": "paraphernalia",
+      "difficulty": "expert",
+      "definition": "Miscellaneous articles, especially the equipment needed for a particular activity.",
+      "partOfSpeech": "noun"
+    },
+    {
+      "word": "stichomythia",
+      "difficulty": "expert",
+      "definition": "Dialogue in which two characters speak alternate lines of verse, used typically in ancient Greek drama.",
+      "partOfSpeech": "noun"
+    },
+    {
+      "word": "antepenultimate",
+      "difficulty": "expert",
+      "definition": "Third from the end.",
+      "partOfSpeech": "adjective"
+    },
+    {
+      "word": "xenotransplantation",
+      "difficulty": "expert",
+      "definition": "The process of grafting or transplanting organs or tissues between members of different species.",
+      "partOfSpeech": "noun"
+    },
+    {
+      "word": "desoxyribonucleic",
+      "difficulty": "expert",
+      "definition": "An alternative spelling of deoxyribonucleic, as in DNA.",
+      "partOfSpeech": "adjective"
+    },
+    {
+      "word": "eudaemonistic",
+      "difficulty": "expert",
+      "definition": "Relating to or characterized by eudaemonism, a system of ethics that evaluates actions by the happiness produced.",
+      "partOfSpeech": "adjective"
+    },
+    {
+      "word": "autochthonous",
+      "difficulty": "expert",
+      "definition": "Indigenous rather than descended from migrants or colonists.",
+      "partOfSpeech": "adjective"
+    },
+    {
+      "word": "cynanthropy",
+      "difficulty": "expert",
+      "definition": "A delusion that one is a dog.",
+      "partOfSpeech": "noun"
+    },
+    {
+      "word": "xanthochroic",
+      "difficulty": "expert",
+      "definition": "Having a yellowish complexion or coloration.",
+      "partOfSpeech": "adjective"
+    },
+    {
+      "word": "jargogle",
+      "difficulty": "expert",
+      "definition": "To confuse, jumble, or mix up.",
+      "partOfSpeech": "verb"
+    },
+    {
+      "word": "psittacism",
+      "difficulty": "expert",
+      "definition": "Mechanical repetition of words or phrases without understanding their meaning.",
+      "partOfSpeech": "noun"
+    },
+    {
+      "word": "quincunx",
+      "difficulty": "expert",
+      "definition": "An arrangement of five objects with four at the corners of a square or rectangle and the fifth at its center.",
+      "partOfSpeech": "noun"
+    },
+    {
+      "word": "zoanthropy",
+      "difficulty": "expert",
+      "definition": "A delusion in which one believes oneself to be an animal.",
+      "partOfSpeech": "noun"
+    },
+    {
+      "word": "laodicean",
+      "difficulty": "expert",
+      "definition": "Lukewarm or indifferent in religion or politics.",
+      "partOfSpeech": "adjective"
+    },
+    {
+      "word": "omphaloskepsis",
+      "difficulty": "expert",
+      "definition": "The contemplation of one's navel as an aid to meditation.",
+      "partOfSpeech": "noun"
+    },
+    {
+      "word": "glabrous",
+           "difficulty": "expert",
+      "definition": "Having a smooth surface; free from hair or down.",
+      "partOfSpeech": "adjective"
+    },
+    {
+      "word": "velleity",
+      "difficulty": "expert",
+      "definition": "A wish or inclination not strong enough to lead to action.",
+      "partOfSpeech": "noun"
+    },
+    {
+      "word": "myrmecophilous",
+      "difficulty": "expert",
+      "definition": "Fond of or benefiting from an association with ants.",
+      "partOfSpeech": "adjective"
+    },
+    {
+      "word": "kakistocracy",
+      "difficulty": "expert",
+      "definition": "Government by the worst people; a form of government in which the least qualified or most unprincipled citizens control the state.",
+      "partOfSpeech": "noun"
+    },
+    {
+      "word": "iatraliptic",
+      "difficulty": "expert",
+      "definition": "Relating to the treatment of disease by ointments or other topical remedies.",
+      "partOfSpeech": "adjective"
+    },
+    {
+      "word": "pulchritudinous",
+      "difficulty": "expert",
+      "definition": "Physically beautiful; comely.",
+      "partOfSpeech": "adjective"
+    },
+    {
+      "word": "trichotillomania",
+      "difficulty": "expert",
+      "definition": "An impulse control disorder characterized by the compulsive urge to pull out one's hair.",
+      "partOfSpeech": "noun"
+    },
+    {
+      "word": "epistemological",
+      "difficulty": "expert",
+      "definition": "Relating to the theory of knowledge, especially with regard to its methods, validity, and scope.",
+      "partOfSpeech": "adjective"
+    },
+    {
+      "word": "ophidiophobian",
+      "difficulty": "expert",
+      "definition": "A person who fears snakes.",
+      "partOfSpeech": "noun"
+    },
+    {
+      "word": "xerophthalmia",
+      "difficulty": "expert",
+      "definition": "Abnormal dryness of the conjunctiva and cornea of the eye, often due to vitamin A deficiency.",
+      "partOfSpeech": "noun"
+    },
+    {
+      "word": "borborygmus",
+      "difficulty": "expert",
+      "definition": "A rumbling or gurgling noise made by the movement of fluid and gas in the intestines.",
+      "partOfSpeech": "noun"
+    },
+    {
+      "word": "hippopotomonstrosesquippedalian",
+      "difficulty": "expert",
+      "definition": "Pertaining to extremely long words.",
+      "partOfSpeech": "adjective"
+    },
+    {
+      "word": "uvulopalatopharyngoplasty",
+      "difficulty": "expert",
+      "definition": "A surgical procedure to remove excess tissue from the soft palate and pharynx to treat sleep apnea.",
+      "partOfSpeech": "noun"
+    },
+    {
+      "word": "amphigory",
+      "difficulty": "expert",
+      "definition": "A nonsense verse or composition.",
+      "partOfSpeech": "noun"
+    },
+    {
+      "word": "ecdysiast",
+      "difficulty": "expert",
+      "definition": "A striptease performer; a person who sheds their clothes in a provocative manner.",
+      "partOfSpeech": "noun"
+    },
+    {
+      "word": "chthonic",
+      "difficulty": "expert",
+      "definition": "Concerning, belonging to, or inhabiting the underworld.",
+      "partOfSpeech": "adjective"
+    },
+    {
+      "word": "tergiversation",
+      "difficulty": "expert",
+      "definition": "Evasion of straightforward action or clear-cut statement; equivocation.",
+      "partOfSpeech": "noun"
+    },
+    {
+      "word": "bathysiderodromophobia",
+      "difficulty": "expert",
+      "definition": "The fear of subways or underground trains.",
+      "partOfSpeech": "noun"
+    },
+    {
+      "word": "hippopotomonstrosesquippedalianism",
+      "difficulty": "expert",
+      "definition": "The practice of using extremely long words.",
+      "partOfSpeech": "noun"
+    },
+    {
+      "word": "ultracrepidarian",
+      "difficulty": "expert",
+      "definition": "Expressing opinions on matters outside the scope of one's knowledge or expertise.",
+      "partOfSpeech": "adjective"
+    },
+    {
+      "word": "xenoglossophobia",
+      "difficulty": "expert",
+      "definition": "The fear of foreign languages.",
+      "partOfSpeech": "noun"
+    },
+    {
+      "word": "prestidigitation",
+      "difficulty": "expert",
+      "definition": "Sleight of hand; the performance of magic tricks using dexterity of the hands.",
+      "partOfSpeech": "noun"
+    },
+    {
+      "word": "scherenschnitte",
+      "difficulty": "expert",
+      "definition": "The art of paper cutting design, especially as practiced by the Pennsylvania Dutch.",
+      "partOfSpeech": "noun"
+    },
+    {
+      "word": "pneumonoencephalography",
+      "difficulty": "expert",
+      "definition": "A medical imaging technique in which cerebrospinal fluid is drained and replaced with air to enhance X-ray imaging of the brain.",
+      "partOfSpeech": "noun"
+    },
+    {
+      "word": "isoscelization",
+      "difficulty": "expert",
+      "definition": "The process of making or becoming isosceles (having two equal sides).",
+      "partOfSpeech": "noun"
+    },
+    {
+      "word": "xerophthalmic",
+      "difficulty": "expert",
+      "definition": "Relating to abnormal dryness of the conjunctiva and cornea of the eye.",
+      "partOfSpeech": "adjective"
+    },
+    {
+      "word": "obstreperous",
+      "difficulty": "expert",
+      "definition": "Noisy and difficult to control.",
+      "partOfSpeech": "adjective"
+    },
+    {
+      "word": "vespertilionid",
+      "difficulty": "expert",
+      "definition": "Belonging to the Vespertilionidae family of bats, which includes most of the ordinary insectivorous bats.",
+      "partOfSpeech": "adjective"
+    },
+    {
+      "word": "sphygmomanometer",
+      "difficulty": "expert",
+      "definition": "An instrument for measuring blood pressure.",
+      "partOfSpeech": "noun"
+    },
+    {
+      "word": "onychocryptosis",
+      "difficulty": "expert",
+      "definition": "The medical term for an ingrown toenail.",
+      "partOfSpeech": "noun"
+    },
+    {
+      "word": "hyperpolysyllabic",
+      "difficulty": "expert",
+      "definition": "Having many syllables.",
+      "partOfSpeech": "adjective"
+    },
+    {
+      "word": "paraskavedekatriaphobia",
+      "difficulty": "expert",
+      "definition": "Fear of Friday the 13th.",
+      "partOfSpeech": "noun"
+    },
+    {
+      "word": "agathokakological",
+      "difficulty": "expert",
+      "definition": "Composed of both good and evil.",
+      "partOfSpeech": "adjective"
+    },
+    {
+      "word": "anthropophagy",
+      "difficulty": "expert",
+      "definition": "The eating of human flesh by human beings; cannibalism.",
+      "partOfSpeech": "noun"
+    },
+    {
+      "word": "anachronistically",
+      "difficulty": "expert",
+      "definition": "In a way that involves or represents a chronological inconsistency.",
+      "partOfSpeech": "adverb"
+    },
+    {
+      "word": "onomatopoeically",
+      "difficulty": "expert",
+      "definition": "In a manner that imitates the natural sounds associated with the action or object being described.",
+      "partOfSpeech": "adverb"
     }
   ]

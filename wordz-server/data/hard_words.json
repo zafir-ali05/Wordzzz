@@ -220,5 +220,359 @@
       "difficulty": "hard",
       "definition": "Resembling a labyrinth in form, complexity, or intricacy.",
       "partOfSpeech": "adjective"
+    },
+    {
+      "word": "malfeasance",
+      "difficulty": "hard",
+      "definition": "Wrongdoing, especially by a public official.",
+      "partOfSpeech": "noun"
+    },
+    {
+      "word": "nebulous",
+      "difficulty": "hard",
+      "definition": "In the form of a cloud or haze; hazy or indistinct.",
+      "partOfSpeech": "adjective"
+    },
+    {
+      "word": "obsequious",
+      "difficulty": "hard",
+      "definition": "Obedient or attentive to an excessive or servile degree.",
+      "partOfSpeech": "adjective"
+    },
+    {
+      "word": "perspicacious",
+      "difficulty": "hard",
+      "definition": "Having keen mental perception and understanding; discerning.",
+      "partOfSpeech": "adjective"
+    },
+    {
+      "word": "quixotic",
+      "difficulty": "hard",
+      "definition": "Exceedingly idealistic; unrealistic and impractical.",
+      "partOfSpeech": "adjective"
+    },
+    {
+      "word": "recondite",
+      "difficulty": "hard",
+      "definition": "Little known; abstruse or obscure.",
+      "partOfSpeech": "adjective"
+    },
+    {
+      "word": "surreptitious",
+      "difficulty": "hard",
+      "definition": "Kept secret, especially because it would not be approved of.",
+      "partOfSpeech": "adjective"
+    },
+    {
+      "word": "tautology",
+      "difficulty": "hard",
+      "definition": "The saying of the same thing twice in different words, generally considered to be a fault of style.",
+      "partOfSpeech": "noun"
+    },
+    {
+      "word": "usurpation",
+      "difficulty": "hard",
+      "definition": "The action of wrongfully seizing and taking control of something.",
+      "partOfSpeech": "noun"
+    },
+    {
+      "word": "vociferous",
+      "difficulty": "hard",
+      "definition": "Vehement or clamorous, especially when expressing feelings.",
+      "partOfSpeech": "adjective"
+    },
+    {
+      "word": "wisteria",
+      "difficulty": "hard",
+      "definition": "A climbing shrub with hanging clusters of fragrant flowers.",
+      "partOfSpeech": "noun"
+    },
+    {
+      "word": "xylography",
+      "difficulty": "hard",
+      "definition": "The art of engraving on wood or of printing from such engravings.",
+      "partOfSpeech": "noun"
+    },
+    {
+      "word": "antediluvian",
+      "difficulty": "hard",
+      "definition": "Of or belonging to the time before the biblical Flood; extremely old-fashioned.",
+      "partOfSpeech": "adjective"
+    },
+    {
+      "word": "byzantine",
+      "difficulty": "hard",
+      "definition": "Excessively complicated, typically involving unnecessary bureaucracy.",
+      "partOfSpeech": "adjective"
+    },
+    {
+      "word": "clandestine",
+      "difficulty": "hard",
+      "definition": "Kept secret or done secretively, especially because illicit.",
+      "partOfSpeech": "adjective"
+    },
+    {
+      "word": "disparate",
+      "difficulty": "hard",
+      "definition": "Essentially different in kind; not allowing comparison.",
+      "partOfSpeech": "adjective"
+    },
+    {
+      "word": "embellishment",
+      "difficulty": "hard",
+      "definition": "A decorative detail or feature added to something to make it more attractive.",
+      "partOfSpeech": "noun"
+    },
+    {
+      "word": "fortuitous",
+      "difficulty": "hard",
+      "definition": "Happening by chance rather than intention.",
+      "partOfSpeech": "adjective"
+    },
+    {
+      "word": "galvanize",
+      "difficulty": "hard",
+      "definition": "Shock or excite someone into taking action.",
+      "partOfSpeech": "verb"
+    },
+    {
+      "word": "harbinger",
+      "difficulty": "hard",
+      "definition": "A person or thing that announces or signals the approach of another.",
+      "partOfSpeech": "noun"
+    },
+    {
+      "word": "inculcate",
+      "difficulty": "hard",
+      "definition": "Instill an attitude, idea, or habit by persistent instruction.",
+      "partOfSpeech": "verb"
+    },
+    {
+      "word": "juggernaut",
+      "difficulty": "hard",
+      "definition": "A huge, powerful, and overwhelming force or institution.",
+      "partOfSpeech": "noun"
+    },
+    {
+      "word": "kerfuffle",
+      "difficulty": "hard",
+      "definition": "A commotion or fuss, especially one caused by conflicting views.",
+      "partOfSpeech": "noun"
+    },
+    {
+      "word": "legerdemain",
+      "difficulty": "hard",
+      "definition": "Skillful use of one's hands when performing conjuring tricks; sleight of hand.",
+      "partOfSpeech": "noun"
+    },
+    {
+      "word": "magnanimous",
+      "difficulty": "hard",
+      "definition": "Very generous or forgiving, especially toward a rival or someone less powerful.",
+      "partOfSpeech": "adjective"
+    },
+    {
+      "word": "nomenclature",
+      "difficulty": "hard",
+      "definition": "The devising or choosing of names for things, especially in a science or other discipline.",
+      "partOfSpeech": "noun"
+    },
+    {
+      "word": "ossification",
+      "difficulty": "hard",
+      "definition": "The process of becoming rigid or inflexible in attitudes, ideas, or organization.",
+      "partOfSpeech": "noun"
+    },
+    {
+      "word": "paradigmatic",
+      "difficulty": "hard",
+      "definition": "Serving as a typical example of something; exemplary.",
+      "partOfSpeech": "adjective"
+    },
+    {
+      "word": "querulous",
+      "difficulty": "hard",
+      "definition": "Complaining in a petulant or whining manner.",
+      "partOfSpeech": "adjective"
+    },
+    {
+      "word": "rumination",
+      "difficulty": "hard",
+      "definition": "Deep or considered thought about something.",
+      "partOfSpeech": "noun"
+    },
+    {
+      "word": "solipsism",
+      "difficulty": "hard",
+      "definition": "The view or theory that the self is all that can be known to exist.",
+      "partOfSpeech": "noun"
+    },
+    {
+      "word": "trepidation",
+      "difficulty": "hard",
+      "definition": "A feeling of fear or agitation about something that may happen.",
+      "partOfSpeech": "noun"
+    },
+    {
+      "word": "umbrage",
+      "difficulty": "hard",
+      "definition": "Offense or annoyance.",
+      "partOfSpeech": "noun"
+    },
+    {
+      "word": "vicissitude",
+      "difficulty": "hard",
+      "definition": "A change of circumstances or fortune, typically one that is unwelcome or unpleasant.",
+      "partOfSpeech": "noun"
+    },
+    {
+      "word": "appurtenance",
+      "difficulty": "hard",
+      "definition": "An accessory or other item associated with a particular activity or style of living.",
+      "partOfSpeech": "noun"
+    },
+    {
+      "word": "bromide",
+      "difficulty": "hard",
+      "definition": "A trite and unoriginal idea or remark, typically intended to soothe or placate.",
+      "partOfSpeech": "noun"
+    },
+    {
+      "word": "capricious",
+      "difficulty": "hard",
+      "definition": "Given to sudden and unaccountable changes of mood or behavior.",
+      "partOfSpeech": "adjective"
+    },
+    {
+      "word": "dilettante",
+      "difficulty": "hard",
+      "definition": "A person who cultivates an area of interest without real commitment or knowledge.",
+      "partOfSpeech": "noun"
+    },
+    {
+      "word": "ersatz",
+      "difficulty": "hard",
+      "definition": "Made or used as a substitute, typically an inferior one, for something else.",
+      "partOfSpeech": "adjective"
+    },
+    {
+      "word": "felicitous",
+      "difficulty": "hard",
+      "definition": "Well chosen or suited to the circumstances; apt.",
+      "partOfSpeech": "adjective"
+    },
+    {
+      "word": "gratuitous",
+      "difficulty": "hard",
+      "definition": "Done without good reason; uncalled for.",
+      "partOfSpeech": "adjective"
+    },
+    {
+      "word": "hauteur",
+      "difficulty": "hard",
+      "definition": "High-handedness or arrogance.",
+      "partOfSpeech": "noun"
+    },
+    {
+      "word": "impecunious",
+      "difficulty": "hard",
+      "definition": "Having little or no money.",
+      "partOfSpeech": "adjective"
+    },
+    {
+      "word": "jaundiced",
+      "difficulty": "hard",
+      "definition": "Affected with jaundice; showing prejudice, typically as a result of envy or resentment.",
+      "partOfSpeech": "adjective"
+    },
+    {
+      "word": "libertine",
+      "difficulty": "hard",
+      "definition": "A person who freely indulges in sensual pleasures without regard to moral principles.",
+      "partOfSpeech": "noun"
+    },
+    {
+      "word": "mendacious",
+      "difficulty": "hard",
+      "definition": "Not telling the truth; lying.",
+      "partOfSpeech": "adjective"
+    },
+    {
+      "word": "nonchalant",
+      "difficulty": "hard",
+      "definition": "Feeling or appearing casually calm and relaxed; not displaying anxiety, interest, or enthusiasm.",
+      "partOfSpeech": "adjective"
+    },
+    {
+      "word": "opprobrium",
+      "difficulty": "hard",
+      "definition": "Harsh criticism or censure; the public disgrace arising from someone's shameful conduct.",
+      "partOfSpeech": "noun"
+    },
+    {
+      "word": "palatable",
+      "difficulty": "hard",
+      "definition": "Pleasant to taste; (of an action or proposal) acceptable or satisfactory.",
+      "partOfSpeech": "adjective"
+    },
+    {
+      "word": "quotidian",
+      "difficulty": "hard",
+      "definition": "Of or occurring every day; ordinary or everyday.",
+      "partOfSpeech": "adjective"
+    },
+    {
+      "word": "redoubtable",
+      "difficulty": "hard",
+      "definition": "Formidable, especially as an opponent.",
+      "partOfSpeech": "adjective"
+    },
+    {
+      "word": "soporific",
+      "difficulty": "hard",
+      "definition": "Tending to induce drowsiness or sleep.",
+      "partOfSpeech": "adjective"
+    },
+    {
+      "word": "tessellated",
+      "difficulty": "hard",
+      "definition": "Decorated with small, colorful tiles in a mosaic pattern.",
+      "partOfSpeech": "adjective"
+    },
+    {
+      "word": "unscrupulous",
+      "difficulty": "hard",
+      "definition": "Having or showing no moral principles; not honest or fair.",
+      "partOfSpeech": "adjective"
+    },
+    {
+      "word": "verisimilitude",
+      "difficulty": "hard",
+      "definition": "The appearance of being true or real.",
+      "partOfSpeech": "noun"
+    },
+    {
+      "word": "whimsical",
+      "difficulty": "hard",
+      "definition": "Playfully quaint or fanciful, especially in an appealing and amusing way.",
+      "partOfSpeech": "adjective"
+    },
+    {
+      "word": "zeitgeist",
+      "difficulty": "hard",
+      "definition": "The defining spirit or mood of a particular period of history as shown by the ideas and beliefs of the time.",
+      "partOfSpeech": "noun"
+    },
+    {
+      "word": "acrimonious",
+      "difficulty": "hard",
+      "definition": "Bitter and sharp in language or tone.",
+      "partOfSpeech": "adjective"
+    },
+    {
+      "word": "bombastic",
+      "difficulty": "hard",
+      "definition": "High-sounding but with little meaning; inflated.",
+      "partOfSpeech": "adjective"
     }
-  ]
+]

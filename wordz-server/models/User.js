@@ -21,16 +21,17 @@ const UserSchema = new mongoose.Schema({
     },
     lastSeen: {
       type: Date,
-      default: Date.now
+      default: Date.now,
+      index: { expires: '30m' } // This creates a TTL index that will delete documents 30 minutes after lastSeen
     },
     sessionExpires: {
         type: Date,
-        default: () => new Date(Date().now + 24 * 60 * 60 * 1000)
+        default: () => new Date(Date.now() + 24 * 60 * 60 * 1000)
     },
     createdAt: {
       type: Date,
       default: Date.now
     }
-  });
+});
 
-  module.exports = mongoose.model('User', UserSchema);
+module.exports = mongoose.model('User', UserSchema);
