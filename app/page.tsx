@@ -29,6 +29,12 @@ interface Game {
   roundWords: string[];
 }
 
+// Add this helper function near the top of the file after imports
+const getApiUrl = (path: string): string => {
+  const baseUrl = process.env.NEXT_PUBLIC_SERVER_URL || 'https://wordz-production.up.railway.app';
+  return `${baseUrl}${path}`;
+};
+
 export default function Home() {
   // State with proper TypeScript types
   const [username, setUsername] = useState<string>('');
@@ -73,7 +79,7 @@ export default function Home() {
         }
         
         // Verify the session with the server
-        const response = await fetch('http://localhost:4000/api/sessions/verify', {
+        const response = await fetch(getApiUrl('/api/sessions/verify'), {
           headers: {
             'x-session-id': storedSessionId
           }
@@ -116,7 +122,7 @@ export default function Home() {
     const storedSessionId = localStorage.getItem('wordzSessionId');
     
     // Update this URL to your Railway backend
-    const socketUrl = process.env.NEXT_PUBLIC_SERVER_URL;
+    const socketUrl = process.env.NEXT_PUBLIC_SERVER_URL || 'https://wordz-production.up.railway.app';
     
     // Connect to the socket server with session if available
     const newSocket = io(socketUrl, {
@@ -365,7 +371,7 @@ export default function Home() {
     if (username.trim()) {
       try {
         // Call API endpoint instead of Socket.IO
-        const response = await fetch('http://localhost:4000/api/users', {
+        const response = await fetch(getApiUrl('/api/users'), {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
@@ -427,7 +433,7 @@ export default function Home() {
     setGameResult(null);
   
     try {
-      const response = await fetch('http://localhost:4000/api/games', {
+      const response = await fetch(getApiUrl('/api/games'), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -437,7 +443,7 @@ export default function Home() {
           sessionId 
         }),
       });
-  
+      
       const data = await response.json();
       
       if (!response.ok) {
