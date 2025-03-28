@@ -5,7 +5,7 @@ const path = require('path');
 const Word = require('./models/Word');
 
 // MongoDB connection string - Make sure this is correct
-const MONGO_URI = 'mongodb+srv://zafirali05:NtJhwuNxUEquuc09@wordz-cluster.quxvw.mongodb.net/?retryWrites=true&w=majority&appName=wordz-cluster';
+const MONGO_URI = process.env.MONGO_URI;
 
 // Function to load words from JSON files
 const loadWordsFromFile = (filename) => {

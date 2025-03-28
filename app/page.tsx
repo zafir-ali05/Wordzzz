@@ -115,8 +115,11 @@ export default function Home() {
     // Get stored session before connecting
     const storedSessionId = localStorage.getItem('wordzSessionId');
     
+    // Update this URL to your Railway backend
+    const socketUrl = process.env.NEXT_PUBLIC_SERVER_URL;
+    
     // Connect to the socket server with session if available
-    const newSocket = io('http://localhost:4000', {
+    const newSocket = io(socketUrl, {
       auth: storedSessionId ? { sessionId: storedSessionId } : {}
     });
     

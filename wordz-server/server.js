@@ -11,14 +11,17 @@ const WordService = require('./services/wordService');
 
 // MONGODB SETUP
 const mongoose = require('mongoose');
-const MONGO_URI = 'mongodb+srv://zafirali05:NtJhwuNxUEquuc09@wordz-cluster.quxvw.mongodb.net/?retryWrites=true&w=majority&appName=wordz-cluster';
+const MONGO_URI = process.env.MONGO_URI;
 
 //SETTING UP BASIC EXPRESS SERVER
 require('dotenv').config();
 
 // INITIALIZE EXPRESS APP
 const app = express();
-app.use(cors());
+app.use(cors({
+  origin: [process.env.CLIENT_URL || 'http://localhost:3000', "https://wordz-ruby.vercel.app"],
+  credentials: true
+}));
 app.use(express.json());
 
 // CREATE HTTP SERVER
@@ -27,7 +30,7 @@ const server = http.createServer(app);
 // INITIALIZE Socket.io SERVER
 const io = new Server(server, {
     cors: {
-      origin: ["https://admin.socket.io", process.env.CLIENT_URL || 'http://localhost:3000'],
+      origin: ["https://admin.socket.io", process.env.CLIENT_URL || 'http://localhost:3000', "https://wordz-ruby.vercel.app"],
       methods: ['GET', 'POST'],
       credentials: true
     }
