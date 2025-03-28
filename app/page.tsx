@@ -294,7 +294,7 @@ export default function Home() {
       
       // At this point TypeScript knows all conditions are met
       const currentPlayers = currentGame.players.map(p => p.id);
-      const roomMemberIds = data.members.map(m => m.sessionId || m.id).filter(Boolean);
+      const roomMemberIds: string[] = data.members.map((m: { sessionId?: string; id?: string }) => m.sessionId || m.id).filter(Boolean);
       
       const needsUpdate = roomMemberIds.some(id => !currentPlayers.includes(id));
       
