@@ -1,36 +1,86 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# 🎮 Wordz: Multiplayer Spelling Bee Game
 
-## Getting Started
+A real-time multiplayer spelling bee game where players take turns spelling words correctly to earn points! Challenge your friends and improve your spelling skills in this fun, educational web application.
 
-First, run the development server:
+## ✨ Features
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+- 🎲 Create or join game lobbies with custom room codes
+- 👥 Real-time multiplayer with Socket.io
+- 🔊 Text-to-speech pronunciation of words
+- ⏱️ Timed rounds for quick-paced gameplay
+- 📊 Live scoring and player rankings
+- 📱 Responsive design for desktop and mobile
+- 📚 Dictionary definitions for educational value
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## 🚀 Getting Started
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### Prerequisites
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+- Node.js (v14 or newer)
+- MongoDB database
+- npm or yarn package manager
 
-## Learn More
+### Installation
 
-To learn more about Next.js, take a look at the following resources:
+1. Clone the repository
+   ```bash
+   git clone https://github.com/yourusername/wordz-spelling-bee.git
+   cd wordz-spelling-bee
+   ```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+2. Install dependencies for both client and server
+   ```bash
+   # Server dependencies
+   cd server
+   npm install
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+   # Client dependencies
+   cd ../client
+   npm install
+   ```
 
-## Deploy on Vercel
+3. Set up environment variables
+   - Create a `.env` file in the server directory
+   - Add your MongoDB connection string and other configs
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+4. Start the development servers
+   ```bash
+   # Start the server
+   cd server
+   npm run dev
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+   # In another terminal, start the client
+   cd client
+   npm run dev
+   ```
+
+5. Open your browser and navigate to `http://localhost:3000`
+
+## 🎮 How to Play
+
+1. Enter your username to join the game
+2. Create a new game room or join an existing one with a room code
+3. Wait for at least one other player to join
+4. The host starts the game when ready
+5. Each player takes turns spelling words pronounced by the app
+6. Earn a point for each correctly spelled word
+7. The player with the most points at the end wins!
+
+## 🛠️ Technologies Used
+
+- **Frontend**: Next.js, React, TypeScript, Tailwind CSS
+- **Backend**: Node.js, Express
+- **Real-time Communication**: Socket.io
+- **Database**: MongoDB
+- **Speech Synthesis**: Web Speech API
+
+## 📝 Future Enhancements
+
+- 🏆 Persistent leaderboards
+- 👤 User accounts and statistics
+- 🎭 Different game modes (timed mode, challenge mode, etc.)
+- 🔍 Custom word lists and difficulty settings
+- 🎨 Advanced UI themes and animations
+
+
+Made with ❤️ by Zafir and Ian
