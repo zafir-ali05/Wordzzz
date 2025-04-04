@@ -18,7 +18,7 @@ export default function DifficultySelector({ onSelect, selectedDifficulty }: Dif
 
   return (
     <div className="mb-6">
-      <h3 className="text-lg font-semibold mb-2">Word Difficulty</h3>
+      <h3 className="text-lg text-gray-950 font-semibold mb-2">Word Difficulty</h3>
       <div className="grid grid-cols-1 gap-2">
         {difficulties.map((difficulty) => (
           <button
@@ -30,7 +30,7 @@ export default function DifficultySelector({ onSelect, selectedDifficulty }: Dif
                 : 'bg-gray-50 border border-gray-200 hover:bg-gray-100'
             }`}
           >
-            <div className="font-medium">{difficulty.label}</div>
+            <div className="font-medium text-gray-950">{difficulty.label}</div>
             <div className="text-sm text-gray-600">{difficulty.description}</div>
           </button>
         ))}

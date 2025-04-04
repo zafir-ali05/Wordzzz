@@ -697,7 +697,7 @@ export default function Home() {
             {/* Only show game settings to the host */}
             {currentGame?.host === sessionId && (
               <div className="mb-6 p-4 bg-gray-50 border border-gray-200 rounded-lg">
-                <h2 className="text-lg font-semibold mb-4">Game Settings</h2>
+                <h2 className="text-lg text-gray-950 font-semibold mb-4">Game Settings</h2>
                 
                 {/* Difficulty selector */}
                 <DifficultySelector 
