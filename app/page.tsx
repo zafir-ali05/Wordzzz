@@ -601,7 +601,7 @@ export default function Home() {
     switch (screen) {
       case 'welcome':
         return (
-          <div className="max-w-md mx-auto bg-white p-8 rounded-lg shadow-md">
+          <div className="max-w-md mx-auto card-glass p-8">
             <h1 className="text-2xl font-bold mb-6 text-center">Spelling Bee Game</h1>
             <form onSubmit={handleUsernameSubmit}>
               <div className="mb-4">
@@ -628,7 +628,7 @@ export default function Home() {
 
       case 'lobby':
         return (
-          <div className="max-w-md mx-auto bg-white p-8 rounded-lg shadow-md">
+          <div className="max-w-md mx-auto card-glass p-8">
             <h1 className="text-2xl font-bold mb-6 text-center">Game Lobby</h1>
             <div className="mb-6">
               <button
@@ -667,7 +667,7 @@ export default function Home() {
 
       case 'waiting':
         return (
-          <div className="max-w-md mx-auto bg-white p-8 rounded-lg shadow-md">
+          <div className="max-w-md mx-auto card-glass p-8">
             <h1 className="text-2xl font-bold mb-6 text-center">Waiting Room</h1>
             <div className="mb-6 relative">
               <div className="absolute top-0 right-0">
@@ -829,7 +829,7 @@ export default function Home() {
         const isActivePlayer = sessionId === currentGame?.players[currentGame?.currentTurn]?.id;
 
         return (
-          <div className="max-w-xl mx-auto bg-white p-8 rounded-lg shadow-md">
+          <div className="max-w-xl mx-auto card-glass p-8">
             <h1 className="text-2xl font-bold mb-6 text-center">Spelling Game</h1>
             
             {/* Round Information */}
@@ -965,7 +965,7 @@ export default function Home() {
   // Add a session indicator in your render
   if (sessionLoading) {
     return (
-      <div className="min-h-screen bg-gray-100 flex items-center justify-center p-4">
+      <div className="min-h-screen flex items-center justify-center p-4">
         <div className="text-center">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500 mx-auto"></div>
           <p className="mt-4 text-gray-600">Verifying session...</p>
@@ -975,7 +975,7 @@ export default function Home() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-100 flex items-center justify-center p-4">
+    <div className="min-h-screen flex items-center justify-center p-4">
       {renderScreen()}
     </div>
   );
