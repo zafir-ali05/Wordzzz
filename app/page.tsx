@@ -602,7 +602,7 @@ export default function Home() {
       case 'welcome':
         return (
           <div className="max-w-md mx-auto card-glass p-8">
-            <h1 className="text-2xl font-bold mb-6 text-center">Spelling Bee Game</h1>
+            <h1 className="text-2xl font-bold mb-6 text-center">Wordz - Spelling Bee Game</h1>
             <form onSubmit={handleUsernameSubmit}>
               <div className="mb-4">
                 <label className="block text-gray-700 mb-2">Your Name</label>
