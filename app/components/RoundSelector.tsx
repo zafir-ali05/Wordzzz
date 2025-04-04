@@ -16,7 +16,7 @@ export default function RoundSelector({ onSelect, selectedRounds }: RoundSelecto
 
   return (
     <div className="mb-6">
-      <h3 className="text-lg font-semibold mb-2">Number of Rounds</h3>
+      <h3 className="text-lg text-gray-950 font-semibold mb-2">Number of Rounds</h3>
       <div className="grid grid-cols-1 gap-2">
         {roundOptions.map((option) => (
           <button
@@ -28,7 +28,7 @@ export default function RoundSelector({ onSelect, selectedRounds }: RoundSelecto
                 : 'bg-gray-50 border border-gray-200 hover:bg-gray-100'
             }`}
           >
-            <div className="font-medium">{option.label}</div>
+            <div className="font-medium text-gray-950">{option.label}</div>
             <div className="text-sm text-gray-600">{option.description}</div>
           </button>
         ))}

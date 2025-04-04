@@ -687,8 +687,8 @@ export default function Home() {
                   Debug
                 </button>
               </div>
-              <p className="text-center mb-2">Game Code:</p>
-              <p className="text-center text-2xl font-bold mb-4">{gameCode}</p>
+              <p className="text-center text-gray-950 mb-2">Game Code:</p>
+              <p className="text-center text-gray-600 text-2xl font-bold mb-4">{gameCode}</p>
               <p className="text-center text-sm text-gray-500 mb-6">
                 Share this code with friends to join your game
               </p>
