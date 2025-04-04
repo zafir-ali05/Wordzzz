@@ -668,7 +668,7 @@ export default function Home() {
       case 'waiting':
         return (
           <div className="max-w-md mx-auto card-glass p-8">
-            <h1 className="text-2xl font-bold mb-6 text-center">Waiting Room</h1>
+            <h1 className="text-2xl text-gray-950 font-bold mb-6 text-center">Waiting Room</h1>
             <div className="mb-6 relative">
               <div className="absolute top-0 right-0">
                 <button 
@@ -714,7 +714,7 @@ export default function Home() {
             )}
             
             <div className="mb-6">
-              <h2 className="text-xl font-semibold mb-2">Players ({currentGame?.players.length || 0}):</h2>
+              <h2 className="text-xl text-gray-950 font-semibold mb-2">Players ({currentGame?.players.length || 0}):</h2>
               <ul className="border rounded-lg divide-y">
                 {currentGame?.players.map((player) => (
                   <li key={player.id} className="p-3 flex justify-between items-center">
