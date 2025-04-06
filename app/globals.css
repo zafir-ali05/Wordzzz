@@ -65,9 +65,16 @@ h1, .heading {
 
 /* Game card styling with glass effect */
 .card-glass {
-  background-color: rgba(255, 242, 0, 0.7);
+  background-color: rgba(255, 255, 255, 0.75);
   backdrop-filter: blur(10px);
   border: 1px solid rgba(255, 255, 255, 0.3);
   box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
   border-radius: 1rem;
+}
+
+/* Square box styling (non-rounded) */
+.square-box {
+  border-radius: 0;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+  background-color: rgba(255, 255, 255, 1); /* Fully white, no transparency */
 }

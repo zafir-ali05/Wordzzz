@@ -601,29 +601,39 @@ export default function Home() {
     switch (screen) {
       case 'welcome':
         return (
-          <div className="max-w-md mx-auto card-glass p-8">
-            <h1 className="text-2xl text-gray-950 font-bold mb-6 text-center">Wordz - Spelling Bee Game</h1>
-            <form onSubmit={handleUsernameSubmit}>
-              <div className="mb-4">
-                <label className="block text-gray-700 mb-2">Your Name</label>
-                <input
-                  type="text"
-                  value={username}
-                  onChange={(e) => setUsername(e.target.value)}
-                  className="w-full px-3 py-2 text-gray-950 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  placeholder="Enter your name"
-                  required
-                />
-              </div>
-              <button
-                type="submit"
-                className="w-full bg-blue-500 text-white py-2 rounded-lg hover:bg-blue-600 transition"
-                disabled={isLoading}
-              >
-                {isLoading ? 'Registering...' : 'Continue'}
-              </button>
-            </form>
-          </div>
+          <>
+            <h1 className="text-4xl md:text-6xl font-bold mb-10 text-center text-shadow absolute top-16">
+              Wordz - Spelling Bee Game
+            </h1>
+            
+            <div className="max-w-md mx-auto bg-white shadow-md p-4 square-box">
+              <form onSubmit={handleUsernameSubmit}>
+                <div className="mb-4">
+                  <label className="block text-gray-700 mb-2">Your Name</label>
+                  <input
+                    type="text"
+                    value={username}
+                    onChange={(e) => setUsername(e.target.value)}
+                    className="w-full px-3 py-2 text-gray-950 border focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    placeholder="Enter your name"
+                    required
+                  />
+                </div>
+                <button
+                  type="submit"
+                  className="w-full bg-blue-500 text-white py-2 hover:bg-blue-600 transition"
+                  disabled={isLoading}
+                >
+                  {isLoading ? 'Registering...' : 'Continue'}
+                </button>
+              </form>
+              {errorMessage && (
+                <div className="mt-4 text-red-500 text-center">
+                  {errorMessage}
+                </div>
+              )}
+            </div>
+          </>
         );
 
       case 'lobby':
