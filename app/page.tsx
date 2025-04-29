@@ -603,7 +603,7 @@ export default function Home() {
       case 'welcome':
         return (
           <>
-            <h1 className="text-4xl md:text-6xl text-gray-950 font-bold mb-10 text-center skribbl-header absolute top-16">
+            <h1 className="text-4xl md:text-6xl text-black font-bold mb-10 text-center skribbl-header absolute top-16">
               Wordz - Spelling Bee Game
             </h1>
             
@@ -648,7 +648,7 @@ export default function Home() {
               >
                 {creatingGame ? 'Creating Game...' : 'Create New Game'}
               </button>
-              <p className="text-center text-gray-500 mb-4">- OR -</p>
+              <p className="text-center text-gray-500 mb-4 font-medium">- OR -</p>
               <form onSubmit={handleJoinGame}>
                 <div className="flex space-x-2">
                   <input
@@ -677,160 +677,110 @@ export default function Home() {
 
       case 'waiting':
         return (
-          <div className="max-w-md mx-auto skribbl-card p-8">
+          <div className="max-w-5xl mx-auto skribbl-card p-8">
             <h1 className="skribbl-header">Waiting Room</h1>
-            <div className="mb-6 relative">
-              <div className="absolute top-0 right-0">
-                <button 
-                  onClick={() => {
-                    console.log("Debug info:", {
-                      socketId: socket?.id,
-                      socketConnected: socket?.connected,
-                      sessionId,
-                      gameHost: currentGame?.host,
-                      isHost: currentGame?.host === sessionId,
-                      players: currentGame?.players
-                    });
-                  }}
-                  className="text-xs text-gray-400 hover:text-gray-600"
-                >
-                  Debug
-                </button>
-              </div>
-              <p className="text-center text-gray-950 mb-2">Game Code:</p>
-              <div className="skribbl-game-code">{gameCode}</div>
-              <p className="text-center text-sm text-gray-500 mb-6">
-                Share this code with friends to join your game
-              </p>
-            </div>
             
-            {/* Only show game settings to the host */}
-            {currentGame?.host === sessionId && (
-              <div className="mb-6 skribbl-message">
-                <h2 className="font-semibold mb-4">Game Settings</h2>
-                
-                {/* Difficulty selector */}
-                <DifficultySelector 
-                  onSelect={handleDifficultyChange} 
-                  selectedDifficulty={wordDifficulty}
-                />
-                
-                {/* Round selector */}
-                <RoundSelector
-                  onSelect={handleRoundsChange}
-                  selectedRounds={gameRounds}
-                />
-              </div>
-            )}
-            
-            <div className="mb-6">
-              <h2 className="font-semibold mb-2">Players ({currentGame?.players.length || 0}):</h2>
-              <ul className="skribbl-list">
-                {currentGame?.players.map((player) => (
-                  <li key={player.id} className="skribbl-list-item flex justify-between items-center">
-                    <span>{player.username}</span>
-                    {player.id === currentGame.host && (
-                      <span className="skribbl-badge skribbl-badge-host">Host</span>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            </div>
-            
-            {/* Socket Test Button */}
-            <button
-              className="w-full mb-4 skribbl-button skribbl-button-light"
-              onClick={() => {
-                console.log("Test socket connection");
-                if (socket) {
-                  socket.emit('test_connection', { 
-                    userId: sessionId,
-                    timestamp: new Date().toISOString() 
+            {/* Debug button at the top right */}
+            <div className="absolute top-4 right-4">
+              <button 
+                onClick={() => {
+                  console.log("Debug info:", {
+                    socketId: socket?.id,
+                    socketConnected: socket?.connected,
+                    sessionId,
+                    gameHost: currentGame?.host,
+                    isHost: currentGame?.host === sessionId,
+                    players: currentGame?.players
                   });
-                } else {
-                  setErrorMessage("Socket not connected!");
-                }
-              }}
-            >
-              Test Connection
-            </button>
-      
-            {currentGame?.host === sessionId && (
-              <>
-                <button
-                  className="w-full skribbl-button skribbl-button-success"
-                  disabled={currentGame.players.length < 2}
-                  onClick={() => {
-                    console.log(`Starting game with ${gameRounds} rounds and difficulty: ${wordDifficulty}`);
-                    handleStartGame();
-                  }}
-                >
-                  {currentGame.players.length < 2 
-                    ? 'Need at least 2 players' 
-                    : 'Start Game'}
-                </button>
-                
-                <p className="text-xs text-gray-500 mt-2 text-center">
-                  {wordDifficulty !== 'mixed' 
-                    ? `Game will use ${wordDifficulty} difficulty words` 
-                    : 'Game will use a mix of all difficulty levels'} with {gameRounds} rounds
-                </p>
-              </>
-            )}
+                }}
+                className="text-xs text-black hover:text-gray-600"
+              >
+                Debug
+              </button>
+            </div>
             
-            {errorMessage && (
-              <div className="mt-4 skribbl-message skribbl-message-error">
-                {errorMessage}
+            <div className="flex flex-col md:flex-row gap-6">
+              {/* Players list on the left */}
+              <div className="md:w-1/3">
+                <h2 className="font-semibold mb-2">Players ({currentGame?.players.length || 0}):</h2>
+                <ul className="skribbl-list">
+                  {currentGame?.players.map((player) => (
+                    <li key={player.id} className="skribbl-list-item flex justify-between items-center">
+                      <span>{player.username}</span>
+                      {player.id === currentGame.host && (
+                        <span className="skribbl-badge skribbl-badge-host">Host</span>
+                      )}
+                    </li>
+                  ))}
+                </ul>
               </div>
-            )}
+              
+              {/* Game settings and controls on the right */}
+              <div className="md:w-2/3">
+                <div className="mb-6">
+                  <p className="text-center text-black mb-2">Game Code:</p>
+                  <div className="skribbl-game-code">{gameCode}</div>
+                  <p className="text-center text-sm text-black font-medium mb-6">
+                    Share this code with friends to join your game
+                  </p>
+                </div>
+                
+                {/* Only show game settings to the host */}
+                {currentGame?.host === sessionId && (
+                  <div className="mb-6 skribbl-message">
+                    <h2 className="font-semibold mb-4">Game Settings</h2>
+                    
+                    {/* Difficulty selector */}
+                    <DifficultySelector 
+                      onSelect={handleDifficultyChange} 
+                      selectedDifficulty={wordDifficulty}
+                    />
+                    
+                    {/* Round selector */}
+                    <RoundSelector
+                      onSelect={handleRoundsChange}
+                      selectedRounds={gameRounds}
+                    />
+                  </div>
+                )}
+                
+                {currentGame?.host === sessionId && (
+                  <>
+                    <button
+                      className="w-full skribbl-button skribbl-button-success"
+                      disabled={currentGame.players.length < 2}
+                      onClick={() => {
+                        console.log(`Starting game with ${gameRounds} rounds and difficulty: ${wordDifficulty}`);
+                        handleStartGame();
+                      }}
+                    >
+                      {currentGame.players.length < 2 
+                        ? 'Need at least 2 players' 
+                        : 'Start Game'}
+                    </button>
+                    
+                    <p className="text-xs text-black font-medium mt-2 text-center">
+                      {wordDifficulty !== 'mixed' 
+                        ? `Game will use ${wordDifficulty} difficulty words` 
+                        : 'Game will use a mix of all difficulty levels'} with {gameRounds} rounds
+                    </p>
+                  </>
+                )}
+                
+                {errorMessage && (
+                  <div className="mt-4 skribbl-message skribbl-message-error">
+                    {errorMessage}
+                  </div>
+                )}
+              </div>
+            </div>
             
             {renderLogoutButton()}
-
-            {/* Add this to your waiting room UI */}
-            <button
-              className="mt-2 w-full skribbl-button skribbl-button-light"
-              onClick={() => {
-                if (socket && currentGame?.roomId) {
-                  socket.emit('check_room', { 
-                    roomId: currentGame.roomId
-                  });
-                } else {
-                  console.error("Cannot check room - missing data");
-                }
-              }}
-            >
-              Check Room Status
-            </button>
-
-            {/* Add this to your waiting room */}
-            <button
-              className="mt-2 w-full skribbl-button skribbl-button-light"
-              onClick={() => {
-                console.log('Current sessionId:', sessionId);
-                if (socket) {
-                  socket.emit('check_auth', { sessionId });
-                }
-              }}
-            >
-              Check Socket Auth
-            </button>
-
-            {/* Add this to your waiting room */}
-            <button
-              className="mt-2 w-full skribbl-button skribbl-button-light"
-              onClick={() => {
-                console.log('Refreshing game state');
-                if (socket && currentGame?.roomId) {
-                  // Force refresh game state
-                  socket.emit('request_game_state', { roomId: currentGame.roomId });
-                  
-                  // Also check room
-                  socket.emit('check_room', { roomId: currentGame.roomId });
-                }
-              }}
-            >
-              Refresh Game State
-            </button>
+            
+            {/* COMMENTED OUT: Socket Test Button */}
+            {/* COMMENTED OUT: Room Status Button */}
+            {/* COMMENTED OUT: Socket Auth Button */}
+            {/* COMMENTED OUT: Refresh Game State Button */}
           </div>
         );
 
@@ -844,7 +794,7 @@ export default function Home() {
             
             {/* Round Information */}
             <div className="mb-4 text-center">
-              <p className="text-gray-600">
+              <p className="text-black font-medium">
                 Round <span className="font-bold">{currentGame?.currentRound || 0}</span> of <span className="font-bold">{currentGame?.totalRounds || 5}</span>
               </p>
             </div>
@@ -926,7 +876,7 @@ export default function Home() {
             {/* Message Display */}
             {message && (
               <div className="mb-8 skribbl-message skribbl-message-info">
-                <p>{message}</p>
+                <p className="text-black">{message}</p>
               </div>
             )}
       
@@ -978,7 +928,7 @@ export default function Home() {
       <div className="min-h-screen flex items-center justify-center p-4">
         <div className="skribbl-card p-6 text-center">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500 mx-auto"></div>
-          <p className="mt-4 text-gray-600">Verifying session...</p>
+          <p className="mt-4 text-black">Verifying session...</p>
         </div>
       </div>
     );

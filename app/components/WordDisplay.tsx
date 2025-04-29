@@ -15,7 +15,7 @@ const WordDisplay: React.FC<WordDisplayProps> = ({ word, partOfSpeech, definitio
   if (!word) {
     return (
       <div className="mb-8 skribbl-message skribbl-message-info text-center">
-        <p className="text-xl">Waiting for the next word...</p>
+        <p className="text-xl text-black">Waiting for the next word...</p>
       </div>
     );
   }
@@ -25,17 +25,17 @@ const WordDisplay: React.FC<WordDisplayProps> = ({ word, partOfSpeech, definitio
     return (
       <div className="mb-8 skribbl-card" style={{ border: '3px dashed #000' }}>
         <div className="text-center">
-          <h3 className="text-xl font-bold mb-2">Your Word</h3>
-          <p className="mb-4">Listen carefully to spell this word correctly!</p>
+          <h3 className="text-xl font-bold mb-2 text-black">Your Word</h3>
+          <p className="mb-4 text-black">Listen carefully to spell this word correctly!</p>
           
           {partOfSpeech && (
-            <div className="mb-2">
+            <div className="mb-2 text-black">
               <span className="font-semibold">Part of Speech:</span> {partOfSpeech}
             </div>
           )}
           
           {definition && (
-            <div>
+            <div className="text-black">
               <span className="font-semibold">Definition:</span> {definition}
             </div>
           )}
@@ -55,17 +55,17 @@ const WordDisplay: React.FC<WordDisplayProps> = ({ word, partOfSpeech, definitio
   return (
     <div className="mb-8 skribbl-card">
       <div className="text-center">
-        <h3 className="text-xl font-bold mb-2">Current Word</h3>
-        <p className="text-2xl font-bold mb-4 border-2 border-black py-2 bg-yellow-100">{word}</p>
+        <h3 className="text-xl font-bold mb-2 text-black">Current Word</h3>
+        <p className="text-2xl font-bold mb-4 border-2 border-black py-2 bg-yellow-100 text-black">{word}</p>
         
         {partOfSpeech && (
-          <div className="mb-2">
+          <div className="mb-2 text-black">
             <span className="font-semibold">Part of Speech:</span> {partOfSpeech}
           </div>
         )}
         
         {definition && (
-          <div>
+          <div className="text-black">
             <span className="font-semibold">Definition:</span> {definition}
           </div>
         )}

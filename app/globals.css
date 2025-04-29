@@ -11,6 +11,9 @@
   --button-shadow: 0 4px 0 0 rgba(0, 0, 0, 0.2);
   --card-shadow: 0 6px 0 0 rgba(0, 0, 0, 0.2);
   --font-family: 'Varela Round', 'Comic Sans MS', 'Arial Rounded MT Bold', sans-serif;
+  --text-color: #000000; /* Default text color */
+  --text-secondary: #333333; /* Secondary text color */
+  --text-tertiary: #555555; /* For less important text */
 }
 
 @theme inline {
@@ -57,6 +60,7 @@ body {
   box-shadow: var(--card-shadow);
   padding: 1.5rem;
   position: relative;
+  color: var(--text-color); /* Ensure text in cards is black */
 }
 
 /* Skribbl-style button design */
@@ -128,7 +132,7 @@ body {
   font-size: 1.5rem;
   text-align: center;
   margin-bottom: 1.5rem;
-  color: #333;
+  color: #000000; /* Change from #333 to black */
 }
 
 /* List items */
@@ -142,6 +146,7 @@ body {
   padding: 0.75rem 1rem;
   border-bottom: 2px solid #000;
   background-color: #fff;
+  color: #000000; /* Ensure list items have black text */
 }
 
 .skribbl-list-item:last-child {
@@ -179,18 +184,22 @@ body {
   border-radius: 0.5rem;
   padding: 1rem;
   margin-bottom: 1rem;
+  color: var(--text-color); /* Ensure text in messages is black */
 }
 
 .skribbl-message-success {
   background-color: rgba(76, 209, 55, 0.2);
+  color: #000000; /* Ensure success message text is black */
 }
 
 .skribbl-message-error {
   background-color: rgba(255, 63, 52, 0.2);
+  color: #000000; /* Ensure error message text is black */
 }
 
 .skribbl-message-info {
   background-color: rgba(95, 77, 238, 0.2);
+  color: #000000; /* Ensure info message text is black */
 }
 
 /* Timer bar */
@@ -238,4 +247,26 @@ body {
   border-radius: 1rem;
   border: 3px solid #000;
   box-shadow: var(--card-shadow);
+}
+
+/* Text colors */
+.text-color-primary {
+  color: var(--text-color);
+}
+
+.text-color-secondary {
+  color: var(--text-secondary);
+}
+
+/* Override Tailwind text colors that might be too light */
+.text-gray-500 {
+  color: #555555 !important; /* Darker than default gray-500 */
+}
+
+.text-gray-600 {
+  color: #444444 !important; /* Darker than default gray-600 */
+}
+
+.text-gray-400 {
+  color: #666666 !important; /* Darker than default gray-400 */
 }

@@ -29,7 +29,7 @@ export default function Timer({ timeRemaining, maxTime }: TimerProps) {
           }}
         ></div>
       </div>
-      <div className="text-center font-bold">
+      <div className="text-center font-bold text-black">
         {timeRemaining} seconds
       </div>
     </div>
