@@ -1,40 +1,48 @@
 'use client';
 
-import { useState } from 'react';
+import React from 'react';
 
 interface DifficultySelectorProps {
   onSelect: (difficulty: string) => void;
   selectedDifficulty: string;
 }
 
-export default function DifficultySelector({ onSelect, selectedDifficulty }: DifficultySelectorProps) {
+const DifficultySelector: React.FC<DifficultySelectorProps> = ({
+  onSelect,
+  selectedDifficulty
+}) => {
   const difficulties = [
-    { value: 'mixed', label: 'Mixed (All Difficulties)', description: 'Words from all difficulty levels' },
-    { value: 'easy', label: 'Easy', description: 'Simple everyday words' },
-    { value: 'medium', label: 'Medium', description: 'Moderately challenging words' },
-    { value: 'hard', label: 'Hard', description: 'Difficult words for advanced spellers' },
-    { value: 'expert', label: 'Expert', description: 'Extremely challenging words for spelling experts' }
+    { id: 'easy', name: 'Easy', color: '#4cd137' },
+    { id: 'medium', name: 'Medium', color: '#ffcf4d' },
+    { id: 'hard', name: 'Hard', color: '#ff3f34' },
+    { id: 'mixed', name: 'Mixed', color: '#5f4dee' }
   ];
 
   return (
-    <div className="mb-6">
-      <h3 className="text-lg text-gray-950 font-semibold mb-2">Word Difficulty</h3>
-      <div className="grid grid-cols-1 gap-2">
+    <div className="mb-4">
+      <label className="block text-sm font-medium mb-2">Word Difficulty:</label>
+      <div className="grid grid-cols-2 gap-2">
         {difficulties.map((difficulty) => (
           <button
-            key={difficulty.value}
-            onClick={() => onSelect(difficulty.value)}
-            className={`p-3 rounded-lg text-left transition ${
-              selectedDifficulty === difficulty.value
-                ? 'bg-blue-100 border border-blue-300'
-                : 'bg-gray-50 border border-gray-200 hover:bg-gray-100'
+            key={difficulty.id}
+            type="button"
+            className={`py-2 px-3 rounded border-2 border-black ${
+              selectedDifficulty === difficulty.id
+                ? 'ring-2 ring-black font-bold'
+                : 'opacity-70'
             }`}
+            style={{ 
+              backgroundColor: difficulty.color,
+              boxShadow: selectedDifficulty === difficulty.id ? '0 2px 0 0 rgba(0, 0, 0, 0.2)' : 'none'
+            }}
+            onClick={() => onSelect(difficulty.id)}
           >
-            <div className="font-medium text-gray-950">{difficulty.label}</div>
-            <div className="text-sm text-gray-600">{difficulty.description}</div>
+            {difficulty.name}
           </button>
         ))}
       </div>
     </div>
   );
-}
+};
+
+export default DifficultySelector;

@@ -3,6 +3,14 @@
 :root {
   --background: transparent;
   --foreground: #171717;
+  --primary-color: #5f4dee; /* Main blue color */
+  --secondary-color: #ff914d; /* Orange accent */
+  --success-color: #4cd137; /* Green */
+  --danger-color: #ff3f34; /* Red */
+  --card-bg: #ffffff;
+  --button-shadow: 0 4px 0 0 rgba(0, 0, 0, 0.2);
+  --card-shadow: 0 6px 0 0 rgba(0, 0, 0, 0.2);
+  --font-family: 'Varela Round', 'Comic Sans MS', 'Arial Rounded MT Bold', sans-serif;
 }
 
 @theme inline {
@@ -23,6 +31,7 @@
 html, body {
   min-height: 100%;
   height: 100%;
+  font-family: var(--font-family);
 }
 
 /* Apply background to the body */
@@ -33,7 +42,6 @@ body {
   background-repeat: no-repeat;
   background-attachment: fixed;
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
 }
 
 /* Fix for the min-h-screen in page.tsx to be transparent */
@@ -41,40 +49,193 @@ body {
   background-color: transparent !important;
 }
 
-/* Make white backgrounds semi-transparent with blur effect */
-.bg-white {
-  background-color: rgba(255, 255, 255, 0.85) !important; /* Semi-transparent white */
-  backdrop-filter: blur(5px); /* Slight blur effect */
-  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1), 0 1px 3px rgba(0, 0, 0, 0.08); /* Subtle shadow */
-}
-
-/* Make other potential container backgrounds transparent */
-.bg-gray-50, .bg-gray-100 {
-  background-color: rgba(249, 250, 251, 0.85) !important; /* Semi-transparent light gray */
-  backdrop-filter: blur(5px);
-}
-
-/* Improve text visibility with shadow */
-.text-shadow {
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
-}
-
-h1, .heading {
-  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
-}
-
-/* Game card styling with glass effect */
-.card-glass {
-  background-color: rgba(255, 255, 255, 0.75);
-  backdrop-filter: blur(10px);
-  border: 1px solid rgba(255, 255, 255, 0.3);
-  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+/* Skribbl-style card design */
+.skribbl-card {
+  background-color: var(--card-bg);
   border-radius: 1rem;
+  border: 3px solid #000;
+  box-shadow: var(--card-shadow);
+  padding: 1.5rem;
+  position: relative;
 }
 
-/* Square box styling (non-rounded) */
+/* Skribbl-style button design */
+.skribbl-button {
+  background-color: var(--primary-color);
+  color: white;
+  font-weight: bold;
+  border: 2px solid #000;
+  border-radius: 0.5rem;
+  padding: 0.75rem 1.5rem;
+  box-shadow: var(--button-shadow);
+  transition: all 0.1s ease;
+  position: relative;
+  cursor: pointer;
+}
+
+.skribbl-button:hover {
+  transform: translateY(-2px);
+}
+
+.skribbl-button:active {
+  transform: translateY(2px);
+  box-shadow: 0 2px 0 0 rgba(0, 0, 0, 0.2);
+}
+
+.skribbl-button:disabled {
+  background-color: #a0a0a0;
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* Button variants */
+.skribbl-button-success {
+  background-color: var(--success-color);
+}
+
+.skribbl-button-danger {
+  background-color: var(--danger-color);
+}
+
+.skribbl-button-secondary {
+  background-color: var(--secondary-color);
+}
+
+.skribbl-button-light {
+  background-color: #f0f0f0;
+  color: #333;
+}
+
+/* Input styling */
+.skribbl-input {
+  border: 2px solid #000;
+  border-radius: 0.5rem;
+  padding: 0.75rem 1rem;
+  box-shadow: inset 0 2px 3px rgba(0, 0, 0, 0.1);
+  width: 100%;
+  font-size: 1.1rem;
+}
+
+.skribbl-input:focus {
+  outline: none;
+  border-color: var(--primary-color);
+  box-shadow: inset 0 2px 3px rgba(0, 0, 0, 0.1), 0 0 0 3px rgba(95, 77, 238, 0.3);
+}
+
+/* Section headers */
+.skribbl-header {
+  font-weight: bold;
+  font-size: 1.5rem;
+  text-align: center;
+  margin-bottom: 1.5rem;
+  color: #333;
+}
+
+/* List items */
+.skribbl-list {
+  border: 2px solid #000;
+  border-radius: 0.5rem;
+  overflow: hidden;
+}
+
+.skribbl-list-item {
+  padding: 0.75rem 1rem;
+  border-bottom: 2px solid #000;
+  background-color: #fff;
+}
+
+.skribbl-list-item:last-child {
+  border-bottom: none;
+}
+
+/* Badge styling */
+.skribbl-badge {
+  display: inline-block;
+  padding: 0.25rem 0.5rem;
+  border-radius: 0.25rem;
+  font-size: 0.75rem;
+  font-weight: bold;
+  border: 1px solid #000;
+}
+
+.skribbl-badge-host {
+  background-color: #ffcf4d;
+  color: #333;
+}
+
+.skribbl-badge-turn {
+  background-color: #ff914d;
+  color: #333;
+}
+
+.skribbl-badge-you {
+  background-color: #9b59b6;
+  color: white;
+}
+
+/* Message boxes */
+.skribbl-message {
+  border: 2px solid #000;
+  border-radius: 0.5rem;
+  padding: 1rem;
+  margin-bottom: 1rem;
+}
+
+.skribbl-message-success {
+  background-color: rgba(76, 209, 55, 0.2);
+}
+
+.skribbl-message-error {
+  background-color: rgba(255, 63, 52, 0.2);
+}
+
+.skribbl-message-info {
+  background-color: rgba(95, 77, 238, 0.2);
+}
+
+/* Timer bar */
+.skribbl-timer-bar {
+  height: 20px;
+  border: 2px solid #000;
+  border-radius: 10px;
+  overflow: hidden;
+  margin-bottom: 1rem;
+}
+
+.skribbl-timer-progress {
+  height: 100%;
+  background-color: var(--primary-color);
+  transition: width 1s linear;
+}
+
+/* Game code display */
+.skribbl-game-code {
+  font-size: 1.75rem;
+  font-weight: bold;
+  text-align: center;
+  padding: 0.5rem 1rem;
+  border: 2px solid #000;
+  border-radius: 0.5rem;
+  background-color: #f0f0f0;
+  margin: 0.5rem auto;
+  max-width: 200px;
+}
+
+/* Keep the old styling classes but update them */
+.card-glass {
+  background-color: var(--card-bg);
+  border-radius: 1rem;
+  border: 3px solid #000;
+  box-shadow: var(--card-shadow);
+}
+
+.bg-white {
+  background-color: #fff !important;
+  box-shadow: none;
+}
+
 .square-box {
-  border-radius: 0;
-  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
-  background-color: rgba(255, 255, 255, 1); /* Fully white, no transparency */
+  border-radius: 1rem;
+  border: 3px solid #000;
+  box-shadow: var(--card-shadow);
 }

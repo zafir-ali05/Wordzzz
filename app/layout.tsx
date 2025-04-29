@@ -27,6 +27,8 @@ export default function RootLayout({
       <head>
         {/* Preload background image */}
         <link rel="preload" href="/images/background.png" as="image" />
+        {/* Import Varela Round font for skribbl.io style */}
+        <link href="https://fonts.googleapis.com/css2?family=Varela+Round&display=swap" rel="stylesheet" />
       </head>
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}

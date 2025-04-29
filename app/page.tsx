@@ -590,7 +590,8 @@ export default function Home() {
   const renderLogoutButton = () => (
     <button
       onClick={handleLogout}
-      className="mt-8 text-sm text-red-500 hover:text-red-700 mx-auto block"
+      className="mt-8 text-sm text-red-500 hover:text-red-700 mx-auto block skribbl-button skribbl-button-danger"
+      style={{ fontSize: '0.9rem', padding: '0.5rem 1rem' }}
     >
       Log Out
     </button>
@@ -602,33 +603,32 @@ export default function Home() {
       case 'welcome':
         return (
           <>
-            <h1 className="text-4xl md:text-6xl font-bold mb-10 text-center text-shadow absolute top-16">
+            <h1 className="text-4xl md:text-6xl text-gray-950 font-bold mb-10 text-center skribbl-header absolute top-16">
               Wordz - Spelling Bee Game
             </h1>
             
-            <div className="max-w-md mx-auto bg-white shadow-md p-4 square-box">
+            <div className="max-w-md mx-auto skribbl-card">
               <form onSubmit={handleUsernameSubmit}>
                 <div className="mb-4">
-                  <label className="block text-gray-700 mb-2">Your Name</label>
                   <input
                     type="text"
                     value={username}
                     onChange={(e) => setUsername(e.target.value)}
-                    className="w-full px-3 py-2 text-gray-950 border focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className="skribbl-input"
                     placeholder="Enter your name"
                     required
                   />
                 </div>
                 <button
                   type="submit"
-                  className="w-full bg-blue-500 text-white py-2 hover:bg-blue-600 transition"
+                  className="w-full skribbl-button"
                   disabled={isLoading}
                 >
                   {isLoading ? 'Registering...' : 'Continue'}
                 </button>
               </form>
               {errorMessage && (
-                <div className="mt-4 text-red-500 text-center">
+                <div className="mt-4 skribbl-message skribbl-message-error">
                   {errorMessage}
                 </div>
               )}
@@ -638,12 +638,12 @@ export default function Home() {
 
       case 'lobby':
         return (
-          <div className="max-w-md mx-auto card-glass p-8">
-            <h1 className="text-2xl font-bold mb-6 text-center">Game Lobby</h1>
+          <div className="max-w-md mx-auto skribbl-card p-8">
+            <h1 className="skribbl-header">Game Lobby</h1>
             <div className="mb-6">
               <button
                 onClick={handleCreateGame}
-                className="w-full bg-blue-500 text-white py-2 rounded-lg hover:bg-blue-600 transition mb-4"
+                className="w-full skribbl-button mb-4"
                 disabled={creatingGame}
               >
                 {creatingGame ? 'Creating Game...' : 'Create New Game'}
@@ -655,13 +655,13 @@ export default function Home() {
                     type="text"
                     value={gameCode}
                     onChange={(e) => setGameCode(e.target.value.toUpperCase())}
-                    className="flex-1 px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className="flex-1 skribbl-input"
                     placeholder="Enter game code"
                     required
                   />
                   <button
                     type="submit"
-                    className="bg-green-500 text-white px-4 py-2 rounded-lg hover:bg-green-600 transition"
+                    className="skribbl-button skribbl-button-secondary"
                   >
                     Join
                   </button>
@@ -669,7 +669,7 @@ export default function Home() {
               </form>
             </div>
             {errorMessage && (
-              <p className="text-red-500 text-center">{errorMessage}</p>
+              <p className="skribbl-message skribbl-message-error">{errorMessage}</p>
             )}
             {renderLogoutButton()}
           </div>
@@ -677,8 +677,8 @@ export default function Home() {
 
       case 'waiting':
         return (
-          <div className="max-w-md mx-auto card-glass p-8">
-            <h1 className="text-2xl text-gray-950 font-bold mb-6 text-center">Waiting Room</h1>
+          <div className="max-w-md mx-auto skribbl-card p-8">
+            <h1 className="skribbl-header">Waiting Room</h1>
             <div className="mb-6 relative">
               <div className="absolute top-0 right-0">
                 <button 
@@ -698,7 +698,7 @@ export default function Home() {
                 </button>
               </div>
               <p className="text-center text-gray-950 mb-2">Game Code:</p>
-              <p className="text-center text-gray-600 text-2xl font-bold mb-4">{gameCode}</p>
+              <div className="skribbl-game-code">{gameCode}</div>
               <p className="text-center text-sm text-gray-500 mb-6">
                 Share this code with friends to join your game
               </p>
@@ -706,8 +706,8 @@ export default function Home() {
             
             {/* Only show game settings to the host */}
             {currentGame?.host === sessionId && (
-              <div className="mb-6 p-4 bg-gray-50 border border-gray-200 rounded-lg">
-                <h2 className="text-lg text-gray-950 font-semibold mb-4">Game Settings</h2>
+              <div className="mb-6 skribbl-message">
+                <h2 className="font-semibold mb-4">Game Settings</h2>
                 
                 {/* Difficulty selector */}
                 <DifficultySelector 
@@ -724,13 +724,13 @@ export default function Home() {
             )}
             
             <div className="mb-6">
-              <h2 className="text-xl text-gray-950 font-semibold mb-2">Players ({currentGame?.players.length || 0}):</h2>
-              <ul className="border rounded-lg divide-y">
+              <h2 className="font-semibold mb-2">Players ({currentGame?.players.length || 0}):</h2>
+              <ul className="skribbl-list">
                 {currentGame?.players.map((player) => (
-                  <li key={player.id} className="p-3 flex justify-between items-center">
+                  <li key={player.id} className="skribbl-list-item flex justify-between items-center">
                     <span>{player.username}</span>
                     {player.id === currentGame.host && (
-                      <span className="text-xs bg-blue-100 text-blue-800 px-2 py-1 rounded">Host</span>
+                      <span className="skribbl-badge skribbl-badge-host">Host</span>
                     )}
                   </li>
                 ))}
@@ -739,7 +739,7 @@ export default function Home() {
             
             {/* Socket Test Button */}
             <button
-              className="w-full mb-4 bg-gray-200 text-gray-800 py-2 rounded-lg hover:bg-gray-300 transition"
+              className="w-full mb-4 skribbl-button skribbl-button-light"
               onClick={() => {
                 console.log("Test socket connection");
                 if (socket) {
@@ -758,7 +758,7 @@ export default function Home() {
             {currentGame?.host === sessionId && (
               <>
                 <button
-                  className="w-full bg-green-500 text-white py-2 rounded-lg hover:bg-green-600 transition"
+                  className="w-full skribbl-button skribbl-button-success"
                   disabled={currentGame.players.length < 2}
                   onClick={() => {
                     console.log(`Starting game with ${gameRounds} rounds and difficulty: ${wordDifficulty}`);
@@ -779,7 +779,7 @@ export default function Home() {
             )}
             
             {errorMessage && (
-              <div className="mt-4 p-2 bg-red-50 border border-red-200 rounded text-red-600 text-sm">
+              <div className="mt-4 skribbl-message skribbl-message-error">
                 {errorMessage}
               </div>
             )}
@@ -788,7 +788,7 @@ export default function Home() {
 
             {/* Add this to your waiting room UI */}
             <button
-              className="mt-2 w-full bg-gray-200 text-gray-800 py-2 rounded-lg"
+              className="mt-2 w-full skribbl-button skribbl-button-light"
               onClick={() => {
                 if (socket && currentGame?.roomId) {
                   socket.emit('check_room', { 
@@ -804,7 +804,7 @@ export default function Home() {
 
             {/* Add this to your waiting room */}
             <button
-              className="mt-2 w-full bg-gray-200 text-gray-800 py-2 rounded-lg"
+              className="mt-2 w-full skribbl-button skribbl-button-light"
               onClick={() => {
                 console.log('Current sessionId:', sessionId);
                 if (socket) {
@@ -817,7 +817,7 @@ export default function Home() {
 
             {/* Add this to your waiting room */}
             <button
-              className="mt-2 w-full bg-blue-200 text-blue-800 py-2 rounded-lg"
+              className="mt-2 w-full skribbl-button skribbl-button-light"
               onClick={() => {
                 console.log('Refreshing game state');
                 if (socket && currentGame?.roomId) {
@@ -839,8 +839,8 @@ export default function Home() {
         const isActivePlayer = sessionId === currentGame?.players[currentGame?.currentTurn]?.id;
 
         return (
-          <div className="max-w-xl mx-auto card-glass p-8">
-            <h1 className="text-2xl font-bold mb-6 text-center">Spelling Game</h1>
+          <div className="max-w-xl mx-auto skribbl-card p-8">
+            <h1 className="skribbl-header">Spelling Game</h1>
             
             {/* Round Information */}
             <div className="mb-4 text-center">
@@ -865,7 +865,7 @@ export default function Home() {
               {currentGame && currentGame.players && currentGame.players[currentGame.currentTurn] && (
                 <p className="font-medium">
                   Current player: <span className="font-bold">{currentGame.players[currentGame.currentTurn].username}</span>
-                  {isActivePlayer && <span className="ml-2 text-xs bg-purple-100 text-purple-800 px-2 py-1 rounded">You're up!</span>}
+                  {isActivePlayer && <span className="ml-2 skribbl-badge skribbl-badge-you">You're up!</span>}
                 </p>
               )}
             </div>
@@ -882,7 +882,7 @@ export default function Home() {
                     type="text"
                     value={spellAttempt}
                     onChange={(e) => setSpellAttempt(e.target.value)}
-                    className="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className="skribbl-input"
                     placeholder="Type your spelling here"
                     autoComplete="off"
                     autoFocus
@@ -891,7 +891,7 @@ export default function Home() {
                 </div>
                 <button
                   type="submit"
-                  className="w-full bg-blue-500 text-white py-2 rounded-lg hover:bg-blue-600 transition"
+                  className="w-full skribbl-button"
                 >
                   Submit
                 </button>
@@ -900,14 +900,14 @@ export default function Home() {
 
             {/* For non-active players, show a waiting message */}
             {!isActivePlayer && (
-              <div className="mb-8 p-4 bg-gray-50 border border-gray-200 rounded-lg text-center">
+              <div className="mb-8 skribbl-message skribbl-message-info text-center">
                 <p>Waiting for {currentGame?.players[currentGame?.currentTurn]?.username} to spell the word...</p>
               </div>
             )}
             
             {/* Attempt Results */}
             {attemptResult && (
-              <div className={`mb-8 p-4 rounded-lg ${attemptResult.correct ? 'bg-green-50 border border-green-200' : 'bg-red-50 border border-red-200'}`}>
+              <div className={`mb-8 skribbl-message ${attemptResult.correct ? 'skribbl-message-success' : 'skribbl-message-error'}`}>
                 <p className="font-semibold">
                   {attemptResult.playerName}'s attempt:
                 </p>
@@ -925,7 +925,7 @@ export default function Home() {
             
             {/* Message Display */}
             {message && (
-              <div className="mb-8 p-4 bg-blue-50 border border-blue-200 rounded-lg">
+              <div className="mb-8 skribbl-message skribbl-message-info">
                 <p>{message}</p>
               </div>
             )}
@@ -933,13 +933,13 @@ export default function Home() {
             {/* Player Scores */}
             <div className="mb-6">
               <h2 className="text-xl font-semibold mb-2">Players:</h2>
-              <ul className="border rounded-lg divide-y">
+              <ul className="skribbl-list">
                 {currentGame?.players.map((player) => (
-                  <li key={player.id} className="p-3 flex justify-between items-center">
+                  <li key={player.id} className="skribbl-list-item flex justify-between items-center">
                     <div className="flex items-center">
                       <span className="font-medium">{player.username}</span>
                       {player.id === currentGame.players[currentGame.currentTurn]?.id && (
-                        <span className="ml-2 text-xs bg-yellow-100 text-yellow-800 px-2 py-1 rounded">Current Turn</span>
+                        <span className="ml-2 skribbl-badge skribbl-badge-turn">Current Turn</span>
                       )}
                     </div>
                     <span className="font-bold">{player.score} pts</span>
@@ -950,7 +950,7 @@ export default function Home() {
             <div className="absolute top-4 right-4">
               <button 
                 onClick={toggleSpeech}
-                className="p-2 rounded-full bg-gray-100 hover:bg-gray-200"
+                className="p-2 rounded-full bg-gray-100 hover:bg-gray-200 border-2 border-black"
                 title={speechEnabled ? "Mute pronunciation" : "Enable pronunciation"}
               >
                 {speechEnabled ? (
@@ -976,7 +976,7 @@ export default function Home() {
   if (sessionLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center p-4">
-        <div className="text-center">
+        <div className="skribbl-card p-6 text-center">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500 mx-auto"></div>
           <p className="mt-4 text-gray-600">Verifying session...</p>
         </div>
