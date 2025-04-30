@@ -8,7 +8,7 @@ const GameTitle: React.FC<GameTitleProps> = ({ className = '' }) => {
   return (
     <div className={`game-title-container ${className}`}>
       <h1 className="game-title">
-        <span className="title-word">Wordzzz</span>
+        <span className="title-word">wordzzz</span>
       </h1>
     </div>
   );
