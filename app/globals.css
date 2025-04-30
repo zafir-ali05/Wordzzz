@@ -270,3 +270,72 @@ body {
 .text-gray-400 {
   color: #666666 !important; /* Darker than default gray-400 */
 }
+
+/* Game Title Styling */
+.game-title-container {
+  text-align: center;
+  padding: 0.5rem;
+  margin-bottom: 1.5rem;
+}
+
+.game-title {
+  font-family: var(--font-family);
+  font-size: 2.5rem;
+  font-weight: bold;
+  color: #000;
+  text-shadow: 
+    2px 2px 0 #fff,
+    3px 3px 0 #000;
+  display: inline-block;
+  transform: rotate(-2deg);
+  background: var(--secondary-color);
+  padding: 0.5rem 1.5rem;
+  border-radius: 1rem;
+  border: 3px solid #000;
+  box-shadow: var(--card-shadow);
+  position: relative;
+  line-height: 1.2;
+}
+
+.title-word {
+  font-size: 3rem;
+  color: #fff;
+  display: inline-block;
+  transform: rotate(-1deg);
+}
+
+.title-separator {
+  margin: 0 0.5rem;
+  display: inline-block;
+}
+
+.title-subtitle {
+  font-size: 1.8rem;
+  display: inline-block;
+  transform: rotate(1deg);
+}
+
+/* For absolute positioned title */
+.game-title-fixed {
+  position: fixed;
+  top: 1rem;
+  left: 0;
+  right: 0;
+  z-index: 10;
+}
+
+/* Media query for smaller screens */
+@media (max-width: 640px) {
+  .game-title {
+    font-size: 1.8rem;
+    padding: 0.4rem 1rem;
+  }
+  
+  .title-word {
+    font-size: 2.2rem;
+  }
+  
+  .title-subtitle {
+    font-size: 1.4rem;
+  }
+}

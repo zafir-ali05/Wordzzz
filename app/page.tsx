@@ -8,6 +8,7 @@ import WordDisplay from './components/WordDisplay';
 import { speakWord } from './utils/speechUtils';
 import DifficultySelector from './components/DifficultySelector';
 import RoundSelector from './components/RoundSelector';
+import GameTitle from './components/GameTitle';
 
 // Define interfaces for TypeScript
 interface Player {
@@ -603,9 +604,7 @@ export default function Home() {
       case 'welcome':
         return (
           <>
-            <h1 className="text-4xl md:text-6xl text-black font-bold mb-10 text-center skribbl-header absolute top-16">
-              Wordz - Spelling Bee Game
-            </h1>
+            <GameTitle className="mb-16" />
             
             <div className="max-w-md mx-auto skribbl-card">
               <form onSubmit={handleUsernameSubmit}>
@@ -638,156 +637,164 @@ export default function Home() {
 
       case 'lobby':
         return (
-          <div className="max-w-md mx-auto skribbl-card p-8">
-            <h1 className="skribbl-header">Game Lobby</h1>
-            <div className="mb-6">
-              <button
-                onClick={handleCreateGame}
-                className="w-full skribbl-button mb-4"
-                disabled={creatingGame}
-              >
-                {creatingGame ? 'Creating Game...' : 'Create New Game'}
-              </button>
-              <p className="text-center text-gray-500 mb-4 font-medium">- OR -</p>
-              <form onSubmit={handleJoinGame}>
-                <div className="flex space-x-2">
-                  <input
-                    type="text"
-                    value={gameCode}
-                    onChange={(e) => setGameCode(e.target.value.toUpperCase())}
-                    className="flex-1 skribbl-input"
-                    placeholder="Enter game code"
-                    required
-                  />
-                  <button
-                    type="submit"
-                    className="skribbl-button skribbl-button-secondary"
-                  >
-                    Join
-                  </button>
-                </div>
-              </form>
+          <div className="max-w-md mx-auto">
+            <GameTitle />
+            
+            <div className="skribbl-card p-8">
+              <h1 className="skribbl-header">Game Lobby</h1>
+              <div className="mb-6">
+                <button
+                  onClick={handleCreateGame}
+                  className="w-full skribbl-button mb-4"
+                  disabled={creatingGame}
+                >
+                  {creatingGame ? 'Creating Game...' : 'Create New Game'}
+                </button>
+                <p className="text-center text-gray-500 mb-4 font-medium">- OR -</p>
+                <form onSubmit={handleJoinGame}>
+                  <div className="flex space-x-2">
+                    <input
+                      type="text"
+                      value={gameCode}
+                      onChange={(e) => setGameCode(e.target.value.toUpperCase())}
+                      className="flex-1 skribbl-input"
+                      placeholder="Enter game code"
+                      required
+                    />
+                    <button
+                      type="submit"
+                      className="skribbl-button skribbl-button-secondary"
+                    >
+                      Join
+                    </button>
+                  </div>
+                </form>
+              </div>
+              {errorMessage && (
+                <p className="skribbl-message skribbl-message-error">{errorMessage}</p>
+              )}
+              {renderLogoutButton()}
             </div>
-            {errorMessage && (
-              <p className="skribbl-message skribbl-message-error">{errorMessage}</p>
-            )}
-            {renderLogoutButton()}
           </div>
         );
 
       case 'waiting':
         return (
-          <div className="max-w-5xl mx-auto skribbl-card p-8">
-            <h1 className="skribbl-header">Waiting Room</h1>
+          <div className="max-w-5xl mx-auto">
+            <GameTitle />
             
-            {/* Debug button at the top right */}
-            <div className="absolute top-4 right-4">
-              <button 
-                onClick={() => {
-                  console.log("Debug info:", {
-                    socketId: socket?.id,
-                    socketConnected: socket?.connected,
-                    sessionId,
-                    gameHost: currentGame?.host,
-                    isHost: currentGame?.host === sessionId,
-                    players: currentGame?.players
-                  });
-                }}
-                className="text-xs text-black hover:text-gray-600"
-              >
-                Debug
-              </button>
-            </div>
-            
-            <div className="flex flex-col md:flex-row gap-6">
-              {/* Players list on the left */}
-              <div className="md:w-1/3">
-                <h2 className="font-semibold mb-2">Players ({currentGame?.players.length || 0}):</h2>
-                <ul className="skribbl-list">
-                  {currentGame?.players.map((player) => (
-                    <li key={player.id} className="skribbl-list-item flex justify-between items-center">
-                      <span>{player.username}</span>
-                      {player.id === currentGame.host && (
-                        <span className="skribbl-badge skribbl-badge-host">Host</span>
-                      )}
-                    </li>
-                  ))}
-                </ul>
+            <div className="skribbl-card p-8 relative">
+              <h1 className="skribbl-header">Waiting Room</h1>
+              
+              {/* Debug button at the top right */}
+              <div className="absolute top-4 right-4">
+                <button 
+                  onClick={() => {
+                    console.log("Debug info:", {
+                      socketId: socket?.id,
+                      socketConnected: socket?.connected,
+                      sessionId,
+                      gameHost: currentGame?.host,
+                      isHost: currentGame?.host === sessionId,
+                      players: currentGame?.players
+                    });
+                  }}
+                  className="text-xs text-black hover:text-gray-600"
+                >
+                  Debug
+                </button>
               </div>
               
-              {/* Game settings and controls on the right */}
-              <div className="md:w-2/3">
-                <div className="flex flex-col md:flex-row gap-4">
-                  {/* Game code on the left */}
-                  <div className="md:w-1/2">
-                    <p className="text-center text-black mb-2">Game Code:</p>
-                    <div className="skribbl-game-code">{gameCode}</div>
-                    <p className="text-center text-sm text-black font-medium mb-6">
-                      Share this code with friends to join your game
-                    </p>
+              <div className="flex flex-col md:flex-row gap-6">
+                {/* Players list on the left */}
+                <div className="md:w-1/3">
+                  <h2 className="font-semibold mb-2">Players ({currentGame?.players.length || 0}):</h2>
+                  <ul className="skribbl-list">
+                    {currentGame?.players.map((player) => (
+                      <li key={player.id} className="skribbl-list-item flex justify-between items-center">
+                        <span>{player.username}</span>
+                        {player.id === currentGame.host && (
+                          <span className="skribbl-badge skribbl-badge-host">Host</span>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+                
+                {/* Game settings and controls on the right */}
+                <div className="md:w-2/3">
+                  <div className="flex flex-col md:flex-row gap-4">
+                    {/* Game code on the left */}
+                    <div className="md:w-1/2">
+                      <p className="text-center text-black mb-2">Game Code:</p>
+                      <div className="skribbl-game-code">{gameCode}</div>
+                      <p className="text-center text-sm text-black font-medium mb-6">
+                        Share this code with friends to join your game
+                      </p>
+                    </div>
+                    
+                    {/* Game settings on the right - only visible to host */}
+                    {currentGame?.host === sessionId && (
+                      <div className="md:w-1/2">
+                        <div className="skribbl-message h-full">
+                          <h2 className="font-semibold mb-4">Game Settings</h2>
+                          
+                          {/* Difficulty selector */}
+                          <DifficultySelector 
+                            onSelect={handleDifficultyChange} 
+                            selectedDifficulty={wordDifficulty}
+                          />
+                          
+                          {/* Round selector */}
+                          <RoundSelector
+                            onSelect={handleRoundsChange}
+                            selectedRounds={gameRounds}
+                          />
+                        </div>
+                      </div>
+                    )}
                   </div>
                   
-                  {/* Game settings on the right - only visible to host */}
+                  {/* Start Game button centered at the bottom - only for host */}
                   {currentGame?.host === sessionId && (
-                    <div className="md:w-1/2">
-                      <div className="skribbl-message h-full">
-                        <h2 className="font-semibold mb-4">Game Settings</h2>
-                        
-                        {/* Difficulty selector */}
-                        <DifficultySelector 
-                          onSelect={handleDifficultyChange} 
-                          selectedDifficulty={wordDifficulty}
-                        />
-                        
-                        {/* Round selector */}
-                        <RoundSelector
-                          onSelect={handleRoundsChange}
-                          selectedRounds={gameRounds}
-                        />
-                      </div>
+                    <div className="mt-6">
+                      <button
+                        className="w-full skribbl-button skribbl-button-success"
+                        disabled={currentGame.players.length < 2}
+                        onClick={() => {
+                          console.log(`Starting game with ${gameRounds} rounds and difficulty: ${wordDifficulty}`);
+                          handleStartGame();
+                        }}
+                      >
+                        {currentGame.players.length < 2 
+                          ? 'Need at least 2 players' 
+                          : 'Start Game'}
+                      </button>
+                      
+                      <p className="text-xs text-black font-medium mt-2 text-center">
+                        {wordDifficulty !== 'mixed' 
+                          ? `Game will use ${wordDifficulty} difficulty words` 
+                          : 'Game will use a mix of all difficulty levels'} with {gameRounds} rounds
+                      </p>
+                    </div>
+                  )}
+                  
+                  {/* Error message */}
+                  {errorMessage && (
+                    <div className="mt-4 skribbl-message skribbl-message-error">
+                      {errorMessage}
                     </div>
                   )}
                 </div>
-                
-                {/* Start Game button centered at the bottom - only for host */}
-                {currentGame?.host === sessionId && (
-                  <div className="mt-6">
-                    <button
-                      className="w-full skribbl-button skribbl-button-success"
-                      disabled={currentGame.players.length < 2}
-                      onClick={() => {
-                        console.log(`Starting game with ${gameRounds} rounds and difficulty: ${wordDifficulty}`);
-                        handleStartGame();
-                      }}
-                    >
-                      {currentGame.players.length < 2 
-                        ? 'Need at least 2 players' 
-                        : 'Start Game'}
-                    </button>
-                    
-                    <p className="text-xs text-black font-medium mt-2 text-center">
-                      {wordDifficulty !== 'mixed' 
-                        ? `Game will use ${wordDifficulty} difficulty words` 
-                        : 'Game will use a mix of all difficulty levels'} with {gameRounds} rounds
-                    </p>
-                  </div>
-                )}
-                
-                {/* Error message */}
-                {errorMessage && (
-                  <div className="mt-4 skribbl-message skribbl-message-error">
-                    {errorMessage}
-                  </div>
-                )}
               </div>
+              
+              {renderLogoutButton()}
+              
+              {/* COMMENTED OUT: Socket Test Button */}
+              {/* COMMENTED OUT: Room Status Button */}
+              {/* COMMENTED OUT: Socket Auth Button */}
+              {/* COMMENTED OUT: Refresh Game State Button */}
             </div>
-            
-            {renderLogoutButton()}
-            
-            {/* COMMENTED OUT: Socket Test Button */}
-            {/* COMMENTED OUT: Room Status Button */}
-            {/* COMMENTED OUT: Socket Auth Button */}
-            {/* COMMENTED OUT: Refresh Game State Button */}
           </div>
         );
 
@@ -796,130 +803,134 @@ export default function Home() {
         const isActivePlayer = sessionId === currentGame?.players[currentGame?.currentTurn]?.id;
 
         return (
-          <div className="max-w-xl mx-auto skribbl-card p-8">
-            <h1 className="skribbl-header">Spelling Game</h1>
+          <div className="max-w-xl mx-auto">
+            <GameTitle />
             
-            {/* Round Information */}
-            <div className="mb-4 text-center">
-              <p className="text-black font-medium">
-                Round <span className="font-bold">{currentGame?.currentRound || 0}</span> of <span className="font-bold">{currentGame?.totalRounds || 5}</span>
-              </p>
-            </div>
-            
-            {/* Timer Visualization */}
-            <Timer timeRemaining={timeRemaining} maxTime={30} />
+            <div className="skribbl-card p-8 relative">
+              <h1 className="skribbl-header">Spelling Game</h1>
+              
+              {/* Round Information */}
+              <div className="mb-4 text-center">
+                <p className="text-black font-medium">
+                  Round <span className="font-bold">{currentGame?.currentRound || 0}</span> of <span className="font-bold">{currentGame?.totalRounds || 5}</span>
+                </p>
+              </div>
+              
+              {/* Timer Visualization */}
+              <Timer timeRemaining={timeRemaining} maxTime={30} />
 
-            {/* Word Display - Now passing isActivePlayer prop */}
-            <WordDisplay 
-              word={currentWord} 
-              partOfSpeech={partOfSpeech} 
-              definition={wordDefinition}
-              isActivePlayer={isActivePlayer}
-            />
-      
-            {/* Current Player Info */}
-            <div className="mb-6 text-center">
-              {currentGame && currentGame.players && currentGame.players[currentGame.currentTurn] && (
-                <p className="font-medium">
-                  Current player: <span className="font-bold">{currentGame.players[currentGame.currentTurn].username}</span>
-                  {isActivePlayer && <span className="ml-2 skribbl-badge skribbl-badge-you">You're up!</span>}
-                </p>
-              )}
-            </div>
-            
-            {/* Spelling Input (only show for current player) */}
-            {isActivePlayer && (
-              <form onSubmit={handleSpellingAttempt} className="mb-8">
-                <div className="mb-4">
-                  <div className="flex justify-between items-center mb-2">
-                    <label htmlFor="attempt" className="block text-gray-700 font-medium">Your Spelling</label>
-                  </div>
-                  <input
-                    id="attempt"
-                    type="text"
-                    value={spellAttempt}
-                    onChange={(e) => setSpellAttempt(e.target.value)}
-                    className="skribbl-input"
-                    placeholder="Type your spelling here"
-                    autoComplete="off"
-                    autoFocus
-                    required
-                  />
-                </div>
-                <button
-                  type="submit"
-                  className="w-full skribbl-button"
-                >
-                  Submit
-                </button>
-              </form>
-            )}
-
-            {/* For non-active players, show a waiting message */}
-            {!isActivePlayer && (
-              <div className="mb-8 skribbl-message skribbl-message-info text-center">
-                <p>Waiting for {currentGame?.players[currentGame?.currentTurn]?.username} to spell the word...</p>
-              </div>
-            )}
-            
-            {/* Attempt Results */}
-            {attemptResult && (
-              <div className={`mb-8 skribbl-message ${attemptResult.correct ? 'skribbl-message-success' : 'skribbl-message-error'}`}>
-                <p className="font-semibold">
-                  {attemptResult.playerName}'s attempt:
-                </p>
-                <p className="my-1">
-                  Word: <span className="font-medium">{attemptResult.word}</span>
-                </p>
-                <p className="my-1">
-                  Spelling: <span className={`font-medium ${attemptResult.correct ? 'text-green-600' : 'text-red-600'}`}>{attemptResult.attempt}</span>
-                </p>
-                <p className={`mt-2 ${attemptResult.correct ? 'text-green-600' : 'text-red-600'}`}>
-                  {attemptResult.correct ? 'Correct!' : attemptResult.timedOut ? 'Time\'s up!' : 'Incorrect'}
-                </p>
-              </div>
-            )}
-            
-            {/* Message Display */}
-            {message && (
-              <div className="mb-8 skribbl-message skribbl-message-info">
-                <p className="text-black">{message}</p>
-              </div>
-            )}
-      
-            {/* Player Scores */}
-            <div className="mb-6">
-              <h2 className="text-xl font-semibold mb-2">Players:</h2>
-              <ul className="skribbl-list">
-                {currentGame?.players.map((player) => (
-                  <li key={player.id} className="skribbl-list-item flex justify-between items-center">
-                    <div className="flex items-center">
-                      <span className="font-medium">{player.username}</span>
-                      {player.id === currentGame.players[currentGame.currentTurn]?.id && (
-                        <span className="ml-2 skribbl-badge skribbl-badge-turn">Current Turn</span>
-                      )}
-                    </div>
-                    <span className="font-bold">{player.score} pts</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-            <div className="absolute top-4 right-4">
-              <button 
-                onClick={toggleSpeech}
-                className="p-2 rounded-full bg-gray-100 hover:bg-gray-200 border-2 border-black"
-                title={speechEnabled ? "Mute pronunciation" : "Enable pronunciation"}
-              >
-                {speechEnabled ? (
-                  <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
-                    <path fillRule="evenodd" d="M9.383 3.076A1 1 0 0110 4v12a1 1 0 01-1.707.707L4.586 13H2a1 1 0 01-1-1V8a1 1 0 011-1h2.586l3.707-3.707a1 1 0 011.09-.217zM14.657 2.929a1 1 0 011.414 0A9.972 9.972 0 0119 10a9.972 9.972 0 01-2.929 7.071 1 1 0 01-1.414-1.414A7.971 7.971 0 0017 10c0-2.21-.894-4.208-2.343-5.657a1 1 0 010-1.414z" clipRule="evenodd" />
-                  </svg>
-                ) : (
-                  <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
-                    <path fillRule="evenodd" d="M9.383 3.076A1 1 0 0110 4v12a1 1 0 01-1.707.707L4.586 13H2a1 1 0 01-1-1V8a1 1 0 011-1h2.586l3.707-3.707a1 1 0 011.09-.217zM12.293 7.293a1 1 0 011.414 1.414L10.414 12l3.293 3.293a1 1 0 01-1.414 1.414L9 13.414l-3.293 3.293a1 1 0 01-1.414-1.414L7.586 12 4.293 8.707a1 1 0 011.414-1.414L9 10.586l3.293-3.293z" clipRule="evenodd" />
-                  </svg>
+              {/* Word Display - Now passing isActivePlayer prop */}
+              <WordDisplay 
+                word={currentWord} 
+                partOfSpeech={partOfSpeech} 
+                definition={wordDefinition}
+                isActivePlayer={isActivePlayer}
+              />
+        
+              {/* Current Player Info */}
+              <div className="mb-6 text-center">
+                {currentGame && currentGame.players && currentGame.players[currentGame.currentTurn] && (
+                  <p className="font-medium">
+                    Current player: <span className="font-bold">{currentGame.players[currentGame.currentTurn].username}</span>
+                    {isActivePlayer && <span className="ml-2 skribbl-badge skribbl-badge-you">You're up!</span>}
+                  </p>
                 )}
-              </button>
+              </div>
+              
+              {/* Spelling Input (only show for current player) */}
+              {isActivePlayer && (
+                <form onSubmit={handleSpellingAttempt} className="mb-8">
+                  <div className="mb-4">
+                    <div className="flex justify-between items-center mb-2">
+                      <label htmlFor="attempt" className="block text-gray-700 font-medium">Your Spelling</label>
+                    </div>
+                    <input
+                      id="attempt"
+                      type="text"
+                      value={spellAttempt}
+                      onChange={(e) => setSpellAttempt(e.target.value)}
+                      className="skribbl-input"
+                      placeholder="Type your spelling here"
+                      autoComplete="off"
+                      autoFocus
+                      required
+                    />
+                  </div>
+                  <button
+                    type="submit"
+                    className="w-full skribbl-button"
+                  >
+                    Submit
+                  </button>
+                </form>
+              )}
+
+              {/* For non-active players, show a waiting message */}
+              {!isActivePlayer && (
+                <div className="mb-8 skribbl-message skribbl-message-info text-center">
+                  <p>Waiting for {currentGame?.players[currentGame?.currentTurn]?.username} to spell the word...</p>
+                </div>
+              )}
+              
+              {/* Attempt Results */}
+              {attemptResult && (
+                <div className={`mb-8 skribbl-message ${attemptResult.correct ? 'skribbl-message-success' : 'skribbl-message-error'}`}>
+                  <p className="font-semibold">
+                    {attemptResult.playerName}'s attempt:
+                  </p>
+                  <p className="my-1">
+                    Word: <span className="font-medium">{attemptResult.word}</span>
+                  </p>
+                  <p className="my-1">
+                    Spelling: <span className={`font-medium ${attemptResult.correct ? 'text-green-600' : 'text-red-600'}`}>{attemptResult.attempt}</span>
+                  </p>
+                  <p className={`mt-2 ${attemptResult.correct ? 'text-green-600' : 'text-red-600'}`}>
+                    {attemptResult.correct ? 'Correct!' : attemptResult.timedOut ? 'Time\'s up!' : 'Incorrect'}
+                  </p>
+                </div>
+              )}
+              
+              {/* Message Display */}
+              {message && (
+                <div className="mb-8 skribbl-message skribbl-message-info">
+                  <p className="text-black">{message}</p>
+                </div>
+              )}
+        
+              {/* Player Scores */}
+              <div className="mb-6">
+                <h2 className="text-xl font-semibold mb-2">Players:</h2>
+                <ul className="skribbl-list">
+                  {currentGame?.players.map((player) => (
+                    <li key={player.id} className="skribbl-list-item flex justify-between items-center">
+                      <div className="flex items-center">
+                        <span className="font-medium">{player.username}</span>
+                        {player.id === currentGame.players[currentGame.currentTurn]?.id && (
+                          <span className="ml-2 skribbl-badge skribbl-badge-turn">Current Turn</span>
+                        )}
+                      </div>
+                      <span className="font-bold">{player.score} pts</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              <div className="absolute top-4 right-4">
+                <button 
+                  onClick={toggleSpeech}
+                  className="p-2 rounded-full bg-gray-100 hover:bg-gray-200 border-2 border-black"
+                  title={speechEnabled ? "Mute pronunciation" : "Enable pronunciation"}
+                >
+                  {speechEnabled ? (
+                    <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                      <path fillRule="evenodd" d="M9.383 3.076A1 1 0 0110 4v12a1 1 0 01-1.707.707L4.586 13H2a1 1 0 01-1-1V8a1 1 0 011-1h2.586l3.707-3.707a1 1 0 011.09-.217zM14.657 2.929a1 1 0 011.414 0A9.972 9.972 0 0119 10a9.972 9.972 0 01-2.929 7.071 1 1 0 01-1.414-1.414A7.971 7.971 0 0017 10c0-2.21-.894-4.208-2.343-5.657a1 1 0 010-1.414z" clipRule="evenodd" />
+                    </svg>
+                  ) : (
+                    <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                      <path fillRule="evenodd" d="M9.383 3.076A1 1 0 0110 4v12a1 1 0 01-1.707.707L4.586 13H2a1 1 0 01-1-1V8a1 1 0 011-1h2.586l3.707-3.707a1 1 0 011.09-.217zM12.293 7.293a1 1 0 011.414 1.414L10.414 12l3.293 3.293a1 1 0 01-1.414 1.414L9 13.414l-3.293 3.293a1 1 0 01-1.414-1.414L7.586 12 4.293 8.707a1 1 0 011.414-1.414L9 10.586l3.293-3.293z" clipRule="evenodd" />
+                    </svg>
+                  )}
+                </button>
+              </div>
             </div>
           </div>
         );
@@ -932,7 +943,8 @@ export default function Home() {
   // Add a session indicator in your render
   if (sessionLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center p-4">
+      <div className="min-h-screen flex flex-col items-center justify-center p-4">
+        <GameTitle className="mb-8" />
         <div className="skribbl-card p-6 text-center">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500 mx-auto"></div>
           <p className="mt-4 text-black">Verifying session...</p>
@@ -942,7 +954,7 @@ export default function Home() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-4">
+    <div className="min-h-screen flex flex-col items-center justify-center p-4">
       {renderScreen()}
     </div>
   );
