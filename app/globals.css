@@ -280,7 +280,7 @@ body {
 
 .game-title {
   font-family: var(--font-family);
-  font-size: 2.5rem;
+  font-size: 3rem;
   font-weight: bold;
   color: #000;
   text-shadow: 
@@ -288,7 +288,7 @@ body {
     3px 3px 0 #000;
   display: inline-block;
   transform: rotate(-2deg);
-  background: var(--secondary-color);
+  background: #ffffff;
   padding: 0.5rem 1.5rem;
   border-radius: 1rem;
   border: 3px solid #000;
@@ -298,21 +298,19 @@ body {
 }
 
 .title-word {
-  font-size: 3rem;
-  color: #fff;
+  font-size: 3.5rem;
+  color: #000;
   display: inline-block;
   transform: rotate(-1deg);
 }
 
+/* Remove these classes as they're no longer needed */
 .title-separator {
-  margin: 0 0.5rem;
-  display: inline-block;
+  display: none;
 }
 
 .title-subtitle {
-  font-size: 1.8rem;
-  display: inline-block;
-  transform: rotate(1deg);
+  display: none;
 }
 
 /* For absolute positioned title */
@@ -327,15 +325,11 @@ body {
 /* Media query for smaller screens */
 @media (max-width: 640px) {
   .game-title {
-    font-size: 1.8rem;
+    font-size: 2.2rem;
     padding: 0.4rem 1rem;
   }
   
   .title-word {
-    font-size: 2.2rem;
-  }
-  
-  .title-subtitle {
-    font-size: 1.4rem;
+    font-size: 2.6rem;
   }
 }
