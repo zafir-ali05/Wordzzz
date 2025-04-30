@@ -717,35 +717,41 @@ export default function Home() {
               
               {/* Game settings and controls on the right */}
               <div className="md:w-2/3">
-                <div className="mb-6">
-                  <p className="text-center text-black mb-2">Game Code:</p>
-                  <div className="skribbl-game-code">{gameCode}</div>
-                  <p className="text-center text-sm text-black font-medium mb-6">
-                    Share this code with friends to join your game
-                  </p>
+                <div className="flex flex-col md:flex-row gap-4">
+                  {/* Game code on the left */}
+                  <div className="md:w-1/2">
+                    <p className="text-center text-black mb-2">Game Code:</p>
+                    <div className="skribbl-game-code">{gameCode}</div>
+                    <p className="text-center text-sm text-black font-medium mb-6">
+                      Share this code with friends to join your game
+                    </p>
+                  </div>
+                  
+                  {/* Game settings on the right - only visible to host */}
+                  {currentGame?.host === sessionId && (
+                    <div className="md:w-1/2">
+                      <div className="skribbl-message h-full">
+                        <h2 className="font-semibold mb-4">Game Settings</h2>
+                        
+                        {/* Difficulty selector */}
+                        <DifficultySelector 
+                          onSelect={handleDifficultyChange} 
+                          selectedDifficulty={wordDifficulty}
+                        />
+                        
+                        {/* Round selector */}
+                        <RoundSelector
+                          onSelect={handleRoundsChange}
+                          selectedRounds={gameRounds}
+                        />
+                      </div>
+                    </div>
+                  )}
                 </div>
                 
-                {/* Only show game settings to the host */}
+                {/* Start Game button centered at the bottom - only for host */}
                 {currentGame?.host === sessionId && (
-                  <div className="mb-6 skribbl-message">
-                    <h2 className="font-semibold mb-4">Game Settings</h2>
-                    
-                    {/* Difficulty selector */}
-                    <DifficultySelector 
-                      onSelect={handleDifficultyChange} 
-                      selectedDifficulty={wordDifficulty}
-                    />
-                    
-                    {/* Round selector */}
-                    <RoundSelector
-                      onSelect={handleRoundsChange}
-                      selectedRounds={gameRounds}
-                    />
-                  </div>
-                )}
-                
-                {currentGame?.host === sessionId && (
-                  <>
+                  <div className="mt-6">
                     <button
                       className="w-full skribbl-button skribbl-button-success"
                       disabled={currentGame.players.length < 2}
@@ -764,9 +770,10 @@ export default function Home() {
                         ? `Game will use ${wordDifficulty} difficulty words` 
                         : 'Game will use a mix of all difficulty levels'} with {gameRounds} rounds
                     </p>
-                  </>
+                  </div>
                 )}
                 
+                {/* Error message */}
                 {errorMessage && (
                   <div className="mt-4 skribbl-message skribbl-message-error">
                     {errorMessage}
