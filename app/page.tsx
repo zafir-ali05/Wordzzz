@@ -803,133 +803,144 @@ export default function Home() {
         const isActivePlayer = sessionId === currentGame?.players[currentGame?.currentTurn]?.id;
 
         return (
-          <div className="max-w-xl mx-auto">
+          <div className="max-w-6xl mx-auto">
             <GameTitle />
             
-            <div className="skribbl-card p-8 relative">
-              <h1 className="skribbl-header">Spelling Game</h1>
-              
-              {/* Round Information */}
-              <div className="mb-4 text-center">
-                <p className="text-black font-medium">
-                  Round <span className="font-bold">{currentGame?.currentRound || 0}</span> of <span className="font-bold">{currentGame?.totalRounds || 5}</span>
-                </p>
+            <div className="flex flex-col md:flex-row gap-6">
+              {/* Player list moved to the left side */}
+              <div className="md:w-1/4">
+                <div className="skribbl-card p-4">
+                  <h2 className="text-lg font-semibold mb-2">Players</h2>
+                  <ul className="skribbl-list">
+                    {currentGame?.players.map((player) => (
+                      <li key={player.id} className="skribbl-list-item flex justify-between items-center">
+                        <div className="flex items-center">
+                          <span className="font-medium">{player.username}</span>
+                          {player.id === currentGame.players[currentGame.currentTurn]?.id && (
+                            <span className="ml-2 skribbl-badge skribbl-badge-turn">
+                              {player.id === sessionId ? 'You' : 'Turn'}
+                            </span>
+                          )}
+                        </div>
+                        <span className="font-bold">{player.score} pts</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
               </div>
               
-              {/* Timer Visualization */}
-              <Timer timeRemaining={timeRemaining} maxTime={30} />
-
-              {/* Word Display - Now passing isActivePlayer prop */}
-              <WordDisplay 
-                word={currentWord} 
-                partOfSpeech={partOfSpeech} 
-                definition={wordDefinition}
-                isActivePlayer={isActivePlayer}
-              />
-        
-              {/* Current Player Info */}
-              <div className="mb-6 text-center">
-                {currentGame && currentGame.players && currentGame.players[currentGame.currentTurn] && (
-                  <p className="font-medium">
-                    Current player: <span className="font-bold">{currentGame.players[currentGame.currentTurn].username}</span>
-                    {isActivePlayer && <span className="ml-2 skribbl-badge skribbl-badge-you">You're up!</span>}
-                  </p>
-                )}
-              </div>
-              
-              {/* Spelling Input (only show for current player) */}
-              {isActivePlayer && (
-                <form onSubmit={handleSpellingAttempt} className="mb-8">
-                  <div className="mb-4">
-                    <div className="flex justify-between items-center mb-2">
-                      <label htmlFor="attempt" className="block text-gray-700 font-medium">Your Spelling</label>
-                    </div>
-                    <input
-                      id="attempt"
-                      type="text"
-                      value={spellAttempt}
-                      onChange={(e) => setSpellAttempt(e.target.value)}
-                      className="skribbl-input"
-                      placeholder="Type your spelling here"
-                      autoComplete="off"
-                      autoFocus
-                      required
-                    />
+              {/* Main game content on the right */}
+              <div className="md:w-3/4">
+                <div className="skribbl-card p-8 relative">
+                  <h1 className="skribbl-header">Spelling Game</h1>
+                  
+                  {/* Round Information */}
+                  <div className="mb-4 text-center">
+                    <p className="text-black font-medium">
+                      Round <span className="font-bold">{currentGame?.currentRound || 0}</span> of <span className="font-bold">{currentGame?.totalRounds || 5}</span>
+                    </p>
                   </div>
-                  <button
-                    type="submit"
-                    className="w-full skribbl-button"
-                  >
-                    Submit
-                  </button>
-                </form>
-              )}
+                  
+                  {/* Timer Visualization */}
+                  <Timer timeRemaining={timeRemaining} maxTime={30} />
 
-              {/* For non-active players, show a waiting message */}
-              {!isActivePlayer && (
-                <div className="mb-8 skribbl-message skribbl-message-info text-center">
-                  <p>Waiting for {currentGame?.players[currentGame?.currentTurn]?.username} to spell the word...</p>
-                </div>
-              )}
-              
-              {/* Attempt Results */}
-              {attemptResult && (
-                <div className={`mb-8 skribbl-message ${attemptResult.correct ? 'skribbl-message-success' : 'skribbl-message-error'}`}>
-                  <p className="font-semibold">
-                    {attemptResult.playerName}'s attempt:
-                  </p>
-                  <p className="my-1">
-                    Word: <span className="font-medium">{attemptResult.word}</span>
-                  </p>
-                  <p className="my-1">
-                    Spelling: <span className={`font-medium ${attemptResult.correct ? 'text-green-600' : 'text-red-600'}`}>{attemptResult.attempt}</span>
-                  </p>
-                  <p className={`mt-2 ${attemptResult.correct ? 'text-green-600' : 'text-red-600'}`}>
-                    {attemptResult.correct ? 'Correct!' : attemptResult.timedOut ? 'Time\'s up!' : 'Incorrect'}
-                  </p>
-                </div>
-              )}
-              
-              {/* Message Display */}
-              {message && (
-                <div className="mb-8 skribbl-message skribbl-message-info">
-                  <p className="text-black">{message}</p>
-                </div>
-              )}
-        
-              {/* Player Scores */}
-              <div className="mb-6">
-                <h2 className="text-xl font-semibold mb-2">Players:</h2>
-                <ul className="skribbl-list">
-                  {currentGame?.players.map((player) => (
-                    <li key={player.id} className="skribbl-list-item flex justify-between items-center">
-                      <div className="flex items-center">
-                        <span className="font-medium">{player.username}</span>
-                        {player.id === currentGame.players[currentGame.currentTurn]?.id && (
-                          <span className="ml-2 skribbl-badge skribbl-badge-turn">Current Turn</span>
-                        )}
+                  {/* Word Display - Now passing isActivePlayer prop */}
+                  <WordDisplay 
+                    word={currentWord} 
+                    partOfSpeech={partOfSpeech} 
+                    definition={wordDefinition}
+                    isActivePlayer={isActivePlayer}
+                  />
+            
+                  {/* Current Player Info */}
+                  <div className="mb-6 text-center">
+                    {currentGame && currentGame.players && currentGame.players[currentGame.currentTurn] && (
+                      <p className="font-medium">
+                        Current player: <span className="font-bold">{currentGame.players[currentGame.currentTurn].username}</span>
+                        {isActivePlayer && <span className="ml-2 skribbl-badge skribbl-badge-you">You're up!</span>}
+                      </p>
+                    )}
+                  </div>
+                  
+                  {/* Spelling Input (only show for current player) */}
+                  {isActivePlayer && (
+                    <form onSubmit={handleSpellingAttempt} className="mb-8">
+                      <div className="mb-4">
+                        <div className="flex justify-between items-center mb-2">
+                          <label htmlFor="attempt" className="block text-gray-700 font-medium">Your Spelling</label>
+                        </div>
+                        <input
+                          id="attempt"
+                          type="text"
+                          value={spellAttempt}
+                          onChange={(e) => setSpellAttempt(e.target.value)}
+                          className="skribbl-input"
+                          placeholder="Type your spelling here"
+                          autoComplete="off"
+                          autoFocus
+                          required
+                        />
                       </div>
-                      <span className="font-bold">{player.score} pts</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-              <div className="absolute top-4 right-4">
-                <button 
-                  onClick={toggleSpeech}
-                  className="p-2 rounded-full bg-gray-100 hover:bg-gray-200 border-2 border-black"
-                  title={speechEnabled ? "Mute pronunciation" : "Enable pronunciation"}
-                >
-                  {speechEnabled ? (
-                    <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
-                      <path fillRule="evenodd" d="M9.383 3.076A1 1 0 0110 4v12a1 1 0 01-1.707.707L4.586 13H2a1 1 0 01-1-1V8a1 1 0 011-1h2.586l3.707-3.707a1 1 0 011.09-.217zM14.657 2.929a1 1 0 011.414 0A9.972 9.972 0 0119 10a9.972 9.972 0 01-2.929 7.071 1 1 0 01-1.414-1.414A7.971 7.971 0 0017 10c0-2.21-.894-4.208-2.343-5.657a1 1 0 010-1.414z" clipRule="evenodd" />
-                    </svg>
-                  ) : (
-                    <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
-                      <path fillRule="evenodd" d="M9.383 3.076A1 1 0 0110 4v12a1 1 0 01-1.707.707L4.586 13H2a1 1 0 01-1-1V8a1 1 0 011-1h2.586l3.707-3.707a1 1 0 011.09-.217zM12.293 7.293a1 1 0 011.414 1.414L10.414 12l3.293 3.293a1 1 0 01-1.414 1.414L9 13.414l-3.293 3.293a1 1 0 01-1.414-1.414L7.586 12 4.293 8.707a1 1 0 011.414-1.414L9 10.586l3.293-3.293z" clipRule="evenodd" />
-                    </svg>
+                      <button
+                        type="submit"
+                        className="w-full skribbl-button"
+                      >
+                        Submit
+                      </button>
+                    </form>
                   )}
-                </button>
+
+                  {/* For non-active players, show a waiting message */}
+                  {!isActivePlayer && (
+                    <div className="mb-8 skribbl-message skribbl-message-info text-center">
+                      <p>Waiting for {currentGame?.players[currentGame?.currentTurn]?.username} to spell the word...</p>
+                    </div>
+                  )}
+                  
+                  {/* Attempt Results */}
+                  {attemptResult && (
+                    <div className={`mb-8 skribbl-message ${attemptResult.correct ? 'skribbl-message-success' : 'skribbl-message-error'}`}>
+                      <p className="font-semibold">
+                        {attemptResult.playerName}'s attempt:
+                      </p>
+                      <p className="my-1">
+                        Word: <span className="font-medium">{attemptResult.word}</span>
+                      </p>
+                      <p className="my-1">
+                        Spelling: <span className={`font-medium ${attemptResult.correct ? 'text-green-600' : 'text-red-600'}`}>{attemptResult.attempt}</span>
+                      </p>
+                      <p className={`mt-2 ${attemptResult.correct ? 'text-green-600' : 'text-red-600'}`}>
+                        {attemptResult.correct ? 'Correct!' : attemptResult.timedOut ? 'Time\'s up!' : 'Incorrect'}
+                      </p>
+                    </div>
+                  )}
+                  
+                  {/* Message Display */}
+                  {message && (
+                    <div className="mb-8 skribbl-message skribbl-message-info">
+                      <p className="text-black">{message}</p>
+                    </div>
+                  )}
+            
+                  {/* Sound toggle button */}
+                  <div className="absolute top-4 right-4">
+                    <button 
+                      onClick={toggleSpeech}
+                      className="p-2 rounded-full bg-gray-100 hover:bg-gray-200 border-2 border-black"
+                      title={speechEnabled ? "Mute pronunciation" : "Enable pronunciation"}
+                    >
+                      {speechEnabled ? (
+                        <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                          <path fillRule="evenodd" d="M9.383 3.076A1 1 0 0110 4v12a1 1 0 01-1.707.707L4.586 13H2a1 1 0 01-1-1V8a1 1 0 011-1h2.586l3.707-3.707a1 1 0 011.09-.217zM14.657 2.929a1 1 0 011.414 0A9.972 9.972 0 0119 10a9.972 9.972 0 01-2.929 7.071a1 1 0 01-1.414-1.414A7.971 7.971 0 0017 10c0-2.21-.894-4.208-2.343-5.657a1 1 0 010-1.414z" clipRule="evenodd" />
+                        </svg>
+                      ) : (
+                        <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                          <path fillRule="evenodd" d="M9.383 3.076A1 1 0 0110 4v12a1 1 0 01-1.707.707L4.586 13H2a1 1 0 01-1-1V8a1 1 0 011-1h2.586l3.707-3.707a1 1 0 011.09-.217zM12.293 7.293a1 1 0 011.414 1.414L10.414 12l3.293 3.293a1 1 0 01-1.414 1.414L9 13.414l-3.293 3.293a1 1 0 01-1.414-1.414L7.586 12 4.293 8.707a1 1 0 011.414-1.414L9 10.586l3.293-3.293z" clipRule="evenodd" />
+                        </svg>
+                      )}
+                    </button>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
