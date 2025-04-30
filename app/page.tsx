@@ -721,20 +721,48 @@ export default function Home() {
                   </ul>
                 </div>
                 
-                {/* Game settings and controls on the right */}
+                {/* Right side content with game code and settings */}
                 <div className="md:w-2/3">
-                  {/* Game code and settings in horizontal layout */}
-                  <div className="flex flex-col md:flex-row gap-4 mb-6">
-                    {/* Game code on the left */}
-                    <div className="md:w-1/2">
-                      <p className="text-center text-black mb-2">Game Code:</p>
-                      <div className="skribbl-game-code">{gameCode}</div>
-                      <p className="text-center text-sm text-black font-medium">
-                        Share this code with friends to join your game
-                      </p>
+                  <div className="flex flex-col md:flex-row gap-6">
+                    {/* Game code and start button container */}
+                    <div className="md:w-1/2 flex flex-col">
+                      {/* Game code section */}
+                      <div className="mb-4">
+                        <p className="text-center text-black mb-2">Game Code:</p>
+                        <div className="skribbl-game-code">{gameCode}</div>
+                        <p className="text-center text-sm text-black font-medium">
+                          Share this code with friends to join your game
+                        </p>
+                      </div>
+                      
+                      {/* Start Game button only for host, positioned under game code */}
+                      {currentGame?.host === sessionId && (
+                        <div className="mt-auto">
+                          <div className="flex justify-center mt-4">
+                            <button
+                              className="skribbl-button skribbl-button-success w-auto px-8"
+                              disabled={currentGame.players.length < 2}
+                              onClick={() => {
+                                console.log(`Starting game with ${gameRounds} rounds and difficulty: ${wordDifficulty}`);
+                                handleStartGame();
+                              }}
+                            >
+                              {currentGame.players.length < 2 
+                                ? 'Need at least 2 players' 
+                                : 'Start Game'}
+                            </button>
+                          </div>
+                          
+                          <p className="text-xs text-black font-medium mt-2 text-center">
+                            {wordDifficulty !== 'mixed' 
+                              ? `Game will use ${wordDifficulty} difficulty words` 
+                              : 'Game will use a mix of all difficulty levels'} with {gameRounds} rounds
+                          </p>
+                        </div>
+                      )}
                     </div>
                     
-                    {/* Game settings on the right - only visible to host */}
+                    {/* Game settings section - only visible to host */}
                     {currentGame?.host === sessionId && (
                       <div className="md:w-1/2">
                         <div className="skribbl-message h-full">
@@ -756,32 +784,6 @@ export default function Home() {
                     )}
                   </div>
                   
-                  {/* Start Game button centered at the bottom - only for host */}
-                  {currentGame?.host === sessionId && (
-                    <div className="flex justify-center">
-                      <button
-                        className="skribbl-button skribbl-button-success w-auto px-8"
-                        disabled={currentGame.players.length < 2}
-                        onClick={() => {
-                          console.log(`Starting game with ${gameRounds} rounds and difficulty: ${wordDifficulty}`);
-                          handleStartGame();
-                        }}
-                      >
-                        {currentGame.players.length < 2 
-                          ? 'Need at least 2 players' 
-                          : 'Start Game'}
-                      </button>
-                    </div>
-                  )}
-                  
-                  {currentGame?.host === sessionId && (
-                    <p className="text-xs text-black font-medium mt-2 text-center">
-                      {wordDifficulty !== 'mixed' 
-                        ? `Game will use ${wordDifficulty} difficulty words` 
-                        : 'Game will use a mix of all difficulty levels'} with {gameRounds} rounds
-                    </p>
-                  )}
-                  
                   {/* Error message */}
                   {errorMessage && (
                     <div className="mt-4 skribbl-message skribbl-message-error">
@@ -792,11 +794,6 @@ export default function Home() {
               </div>
               
               {renderLogoutButton()}
-              
-              {/* COMMENTED OUT: Socket Test Button */}
-              {/* COMMENTED OUT: Room Status Button */}
-              {/* COMMENTED OUT: Socket Auth Button */}
-              {/* COMMENTED OUT: Refresh Game State Button */}
             </div>
           </div>
         );
