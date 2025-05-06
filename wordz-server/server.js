@@ -19,7 +19,7 @@ require('dotenv').config();
 // INITIALIZE EXPRESS APP
 const app = express();
 app.use(cors({
-  origin: [process.env.CLIENT_URL || 'http://localhost:3000', "https://www.wordzzz.xyz/"],
+  origin: [process.env.CLIENT_URL || 'http://localhost:3000', "https://www.wordzzz.xyz"],
   credentials: true
 }));
 app.use(express.json());
@@ -30,7 +30,7 @@ const server = http.createServer(app);
 // INITIALIZE Socket.io SERVER
 const io = new Server(server, {
     cors: {
-      origin: ["https://admin.socket.io", process.env.CLIENT_URL || 'http://localhost:3000', "https://www.wordzzz.xyz/"],
+      origin: ["https://admin.socket.io", process.env.CLIENT_URL || 'http://localhost:3000', "https://www.wordzzz.xyz"],
       methods: ['GET', 'POST'],
       credentials: true
     }
