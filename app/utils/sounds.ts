@@ -5,6 +5,7 @@ class GameSounds {
   private static incorrectSound: HTMLAudioElement | null = null;
   private static timerSound: HTMLAudioElement | null = null;
   private static turnSound: HTMLAudioElement | null = null;
+  private static victorySound: HTMLAudioElement | null = null;
 
   static initialize() {
     if (typeof window !== 'undefined') {
@@ -12,6 +13,7 @@ class GameSounds {
       this.incorrectSound = new Audio('/sounds/incorrect.mp3');
       this.timerSound = new Audio('/sounds/timer.mp3');
       this.turnSound = new Audio('/sounds/turn.mp3');
+      this.victorySound = new Audio('/sounds/victory.mp3');
     }
   }
 
@@ -29,6 +31,10 @@ class GameSounds {
 
   static playTurn() {
     this.turnSound?.play().catch(e => console.error('Error playing sound:', e));
+  }
+
+  static playVictory() {
+    this.victorySound?.play().catch(e => console.error('Error playing sound:', e));
   }
 }
 

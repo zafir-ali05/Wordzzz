@@ -41,7 +41,7 @@ export default function Home() {
   const [username, setUsername] = useState<string>('');
   const [sessionId, setSessionId] = useState<string>('');
   const [socket, setSocket] = useState<Socket | null>(null);
-  const [screen, setScreen] = useState<'welcome' | 'lobby' | 'waiting' | 'game'>('welcome');
+  const [screen, setScreen] = useState<'welcome' | 'lobby' | 'waiting' | 'game' | 'victory'>('welcome');
   const [gameCode, setGameCode] = useState<string>('');
   const [currentGame, setCurrentGame] = useState<Game | null>(null);
   const [errorMessage, setErrorMessage] = useState<string>('');
@@ -66,6 +66,7 @@ export default function Home() {
   const [speechEnabled, setSpeechEnabled] = useState<boolean>(true);
   const [wordDifficulty, setWordDifficulty] = useState<string>('mixed');
   const [gameRounds, setGameRounds] = useState<number>(5); // Default to 5 rounds
+  const [winner, setWinner] = useState<Player | null>(null);
 
   // Verify existing session on mount
   useEffect(() => {
@@ -271,11 +272,14 @@ export default function Home() {
     // Game ended event
     newSocket.on('game_ended', (data: { game: Game; winner: Player }) => {
       setCurrentGame(data.game);
+      setWinner(data.winner);
       setMessage(`Game over! ${data.winner.username} wins with ${data.winner.score} points!`);
-      // After a delay, return to lobby
-      setTimeout(() => {
-        setScreen('lobby');
-      }, 5000);
+      
+      // Play victory sound
+      playVictorySound();
+      
+      // Switch to victory screen instead of automatically going to lobby
+      setScreen('victory');
     });
 
     // Then add this listener in your socket setup
@@ -342,6 +346,16 @@ export default function Home() {
       newSocket.disconnect();
     };
   }, []);
+
+  // Function to play victory sound
+  const playVictorySound = () => {
+    try {
+      const audio = new Audio('/sounds/victory.mp3');
+      audio.play().catch(e => console.error('Error playing victory sound:', e));
+    } catch (error) {
+      console.error('Failed to play victory sound:', error);
+    }
+  };
 
   // Add this useEffect to poll for game state updates
   useEffect(() => {
@@ -585,6 +599,11 @@ export default function Home() {
         }
       });
     }
+  };
+
+  // Handle returning to lobby from victory screen
+  const handleReturnToLobby = () => {
+    setScreen('lobby');
   };
 
   // Render logout button
@@ -941,6 +960,82 @@ export default function Home() {
                     </button>
                   </div>
                 </div>
+              </div>
+            </div>
+          </div>
+        );
+
+      case 'victory':
+        return (
+          <div className="max-w-5xl mx-auto">
+            <GameTitle />
+            
+            <div className="skribbl-card p-8 relative">
+              <h1 className="skribbl-header mb-6">Game Over!</h1>
+              
+              <div className="flex flex-col items-center mb-8">
+                <div className="mb-6">
+                  <div className="relative inline-block">
+                    <svg className="w-24 h-24 text-yellow-400" fill="currentColor" viewBox="0 0 20 20">
+                      <path fillRule="evenodd" d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118l-2.799-2.034c-.784-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" clipRule="evenodd" />
+                    </svg>
+                    <div className="absolute inset-0 flex items-center justify-center">
+                      <span className="text-white font-bold text-xl">1</span>
+                    </div>
+                  </div>
+                </div>
+                
+                <h2 className="text-2xl font-bold mb-2">
+                  🎉 {winner?.username} wins! 🎉
+                </h2>
+                <p className="text-lg text-gray-700 mb-6">
+                  Final score: <span className="font-bold">{winner?.score}</span> points
+                </p>
+              </div>
+              
+              {/* Player rankings */}
+              <div className="mb-8">
+                <h3 className="font-semibold mb-3 text-lg">Final Rankings</h3>
+                <ul className="skribbl-list">
+                  {currentGame?.players
+                    .slice()
+                    .sort((a, b) => b.score - a.score)
+                    .map((player, index) => (
+                      <li key={player.id} className="skribbl-list-item flex justify-between items-center">
+                        <div className="flex items-center">
+                          <span className="mr-3 font-bold">{index + 1}.</span>
+                          <span className="font-medium">{player.username}</span>
+                          {index === 0 && (
+                            <span className="ml-2 skribbl-badge skribbl-badge-success">
+                              Winner!
+                            </span>
+                          )}
+                          {player.id === sessionId && (
+                            <span className="ml-2 skribbl-badge skribbl-badge-you">
+                              You
+                            </span>
+                          )}
+                        </div>
+                        <span className="font-bold">{player.score} pts</span>
+                      </li>
+                    ))}
+                </ul>
+              </div>
+              
+              {/* Action buttons */}
+              <div className="flex flex-col sm:flex-row justify-center gap-4">
+                <button 
+                  onClick={handleReturnToLobby}
+                  className="skribbl-button skribbl-button-primary w-full sm:w-auto"
+                >
+                  Return to Lobby
+                </button>
+                <button 
+                  onClick={handleLogout}
+                  className="skribbl-button skribbl-button-secondary w-full sm:w-auto"
+                >
+                  Log Out
+                </button>
               </div>
             </div>
           </div>
