@@ -706,7 +706,7 @@ export default function Home() {
               <h1 className="skribbl-header">Waiting Room</h1>
               
               {/* Debug button at the top right */}
-              <div className="absolute top-4 right-4">
+              {/* <div className="absolute top-4 right-4">
                 <button 
                   onClick={() => {
                     console.log("Debug info:", {
@@ -722,7 +722,7 @@ export default function Home() {
                 >
                   Debug
                 </button>
-              </div>
+              </div> */}
               
               <div className="flex flex-col md:flex-row gap-6">
                 {/* Players list on the left */}
@@ -731,9 +731,9 @@ export default function Home() {
                   <ul className="skribbl-list">
                     {currentGame?.players.map((player) => (
                       <li key={player.id} className="skribbl-list-item flex justify-between items-center">
-                        <span>{player.username}</span>
+                        <span className="truncate mr-2">{player.username}</span>
                         {player.id === currentGame.host && (
-                          <span className="skribbl-badge skribbl-badge-host">Host</span>
+                          <span className="shrink-0 skribbl-badge skribbl-badge-host">Host</span>
                         )}
                       </li>
                     ))}
@@ -833,15 +833,15 @@ export default function Home() {
                   <ul className="skribbl-list">
                     {currentGame?.players.map((player) => (
                       <li key={player.id} className="skribbl-list-item flex justify-between items-center">
-                        <div className="flex items-center">
-                          <span className="font-medium">{player.username}</span>
+                        <div className="flex items-center flex-1 min-w-0 mr-2">
+                          <span className="font-medium truncate">{player.username}</span>
                           {player.id === currentGame.players[currentGame.currentTurn]?.id && (
-                            <span className="ml-2 skribbl-badge skribbl-badge-turn">
+                            <span className="ml-2 shrink-0 skribbl-badge skribbl-badge-turn">
                               {player.id === sessionId ? 'You' : 'Turn'}
                             </span>
                           )}
                         </div>
-                        <span className="font-bold">{player.score} pts</span>
+                        <span className="font-bold shrink-0">{player.score} pts</span>
                       </li>
                     ))}
                   </ul>
@@ -1002,21 +1002,21 @@ export default function Home() {
                     .sort((a, b) => b.score - a.score)
                     .map((player, index) => (
                       <li key={player.id} className="skribbl-list-item flex justify-between items-center">
-                        <div className="flex items-center">
-                          <span className="mr-3 font-bold">{index + 1}.</span>
-                          <span className="font-medium">{player.username}</span>
+                        <div className="flex items-center flex-1 min-w-0 mr-2">
+                          <span className="mr-3 font-bold shrink-0">{index + 1}.</span>
+                          <span className="font-medium truncate">{player.username}</span>
                           {index === 0 && (
-                            <span className="ml-2 skribbl-badge skribbl-badge-success">
+                            <span className="ml-2 shrink-0 skribbl-badge skribbl-badge-success">
                               Winner!
                             </span>
                           )}
                           {player.id === sessionId && (
-                            <span className="ml-2 skribbl-badge skribbl-badge-you">
+                            <span className="ml-2 shrink-0 skribbl-badge skribbl-badge-you">
                               You
                             </span>
                           )}
                         </div>
-                        <span className="font-bold">{player.score} pts</span>
+                        <span className="font-bold shrink-0">{player.score} pts</span>
                       </li>
                     ))}
                 </ul>

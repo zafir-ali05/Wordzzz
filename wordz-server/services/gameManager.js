@@ -94,7 +94,7 @@ class GameManager {
       }
       
       // Update rounds if provided
-      if (settings.rounds && [5, 8, 10].includes(settings.rounds)) {
+      if (settings.rounds && [3, 5, 7, 10].includes(settings.rounds)) {
         game.totalRounds = settings.rounds;
         dbUpdate.totalRounds = settings.rounds;
         needsDbUpdate = true;
