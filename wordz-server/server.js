@@ -1,25 +1,27 @@
+require('dotenv').config();
+
+const crypto = require('crypto');
 const express = require('express');
 const cors = require('cors');
 const http = require('http');
 const { Server } = require("socket.io");
 const { instrument } = require("@socket.io/admin-ui");
+const mongoose = require('mongoose');
 const Game = require('./models/Game');
 const User = require('./models/User');
-const Word = require('./models/Word');
 const GameManager = require('./services/gameManager');
-const WordService = require('./services/wordService');
 
-// MONGODB SETUP
-const mongoose = require('mongoose');
 const MONGO_URI = process.env.MONGO_URI;
 
-//SETTING UP BASIC EXPRESS SERVER
-require('dotenv').config();
+const allowedOrigins = [
+  process.env.CLIENT_URL || 'http://localhost:3000',
+  'https://www.wordzzz.xyz',
+];
 
 // INITIALIZE EXPRESS APP
 const app = express();
 app.use(cors({
-  origin: [process.env.CLIENT_URL || 'http://localhost:3000', "https://www.wordzzz.xyz"],
+  origin: allowedOrigins,
   credentials: true
 }));
 app.use(express.json());
@@ -28,28 +30,38 @@ app.use(express.json());
 const server = http.createServer(app);
 
 // INITIALIZE Socket.io SERVER
+const socketCorsOrigins = process.env.NODE_ENV !== 'production'
+  ? ['https://admin.socket.io', ...allowedOrigins]
+  : allowedOrigins;
+
 const io = new Server(server, {
     cors: {
-      origin: ["https://admin.socket.io", process.env.CLIENT_URL || 'http://localhost:3000', "https://www.wordzzz.xyz"],
+      origin: socketCorsOrigins,
       methods: ['GET', 'POST'],
       credentials: true
     }
 });
 
-// Set up Socket.IO admin UI
-instrument(io, {
-  auth: {
-    type: "basic",
-    username: "admin",
-    password: "$2b$10$heqvAkYMez.Va6Et2uXInOnkCT6/uQj1brkrbyG3LpopDklcq7ZOS" // "changeit" encrypted with bcrypt
-  },
-  mode: "development",
-});
+// Set up Socket.IO admin UI only in development or when credentials are explicitly configured
+if (process.env.NODE_ENV !== 'production' && process.env.SOCKET_ADMIN_PASSWORD) {
+  instrument(io, {
+    auth: {
+      type: "basic",
+      username: process.env.SOCKET_ADMIN_USERNAME || "admin",
+      password: process.env.SOCKET_ADMIN_PASSWORD
+    },
+    mode: "development",
+  });
+}
 
-//CONNECTING MONGODB TO SERVER
-mongoose.connect(MONGO_URI)
-  .then(() => console.log('Connected to MongoDB'))
-  .catch(err => console.error('Could not connect to MongoDB', err));
+// CONNECTING MONGODB TO SERVER
+if (!MONGO_URI) {
+  console.error('MONGO_URI environment variable is not set');
+} else {
+  mongoose.connect(MONGO_URI)
+    .then(() => console.log('Connected to MongoDB'))
+    .catch(err => console.error('Could not connect to MongoDB', err));
+}
 
 // Add after your existing middleware setups
 
@@ -101,8 +113,8 @@ app.post('/api/users', async (req, res) => {
             return res.status(400).json({ error: 'Username is required' });
         }
         
-        // Generate a session ID
-        const sessionId = Math.random().toString(36).substring(2, 15);
+        // Generate a cryptographically random session ID
+        const sessionId = crypto.randomBytes(16).toString('hex');
         
         // Set session expiration (7 days from now)
         const sessionExpires = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
@@ -154,41 +166,35 @@ app.post('/api/games', async (req, res) => {
 // Join Game API
 app.post('/api/games/:roomId/join', async (req, res) => {
     try {
-        const { roomId } = req.params;
+        const roomId = req.params.roomId.toUpperCase();
         const { username, sessionId } = req.body;
         
         if (!username || !sessionId) {
             return res.status(400).json({ error: 'Username and sessionId are required' });
         }
         
-        const game = games[roomId.toUpperCase()];
-        if (!game) {
+        const existingGame = gameManager.getGameState(roomId);
+        if (!existingGame) {
             return res.status(404).json({ error: 'Game not found' });
         }
         
-        if (game.status !== 'waiting') {
+        if (existingGame.status !== 'waiting') {
             return res.status(400).json({ error: 'Game already started' });
         }
         
-        // Add player to game
-        game.players.push({ id: sessionId, username, score: 0 });
-        
-        // Update in database
-        await mongoose.model('Game').findOneAndUpdate(
-            { roomId: roomId.toUpperCase() },
-            { $push: { players: { sessionId, username, score: 0 } } }
-        );
+        await gameManager.joinGame(roomId, sessionId, username);
+        const game = gameManager.getGameState(roomId);
         
         res.json({ game });
         
         // Broadcast to room via Socket.IO
-        io.to(roomId.toUpperCase()).emit('player_joined', { 
+        io.to(roomId).emit('player_joined', { 
             player: { id: sessionId, username },
-            game: game
+            game
         });
     } catch (error) {
         console.error('Error joining game:', error);
-        res.status(500).json({ error: 'Failed to join game' });
+        res.status(500).json({ error: error.message || 'Failed to join game' });
     }
 });
 
@@ -246,12 +252,12 @@ function convertDbGameToClientFormat(dbGame) {
 // Get Game Status API
 app.get('/api/games/:roomId', async (req, res) => {
   try {
-    const { roomId } = req.params;
-    const game = games[roomId.toUpperCase()];
+    const roomId = req.params.roomId.toUpperCase();
+    const game = gameManager.getGameState(roomId);
     
     if (!game) {
       // Try to find in database
-      const dbGame = await Game.findOne({ roomId: roomId.toUpperCase() });
+      const dbGame = await Game.findOne({ roomId });
       if (!dbGame) {
         return res.status(404).json({ error: 'Game not found' });
       }
@@ -348,11 +354,6 @@ app.get('/api/sessions/verify', async (req, res) => {
     }
 });
 
-//temporary storage for games, use mongodb later
-const games = {};
-
-// Add before your Socket.IO event handlers
-
 // Socket.IO session middleware
 io.use(async (socket, next) => {
   try {
@@ -422,7 +423,7 @@ io.on('connection', (socket) => {
     // HANDLE USER REGISTRATION
     socket.on('register_user', ({ username }) => {
       // Generate a session ID for the user
-      const sessionId = Math.random().toString(36).substring(2, 15);
+      const sessionId = crypto.randomBytes(16).toString('hex');
       
       // Store user data
       socket.data.username = username;
@@ -509,36 +510,25 @@ io.on('connection', (socket) => {
     // HANDLE GAME START 
     socket.on('game_start', async ({ roomId, sessionId, difficulty, rounds }) => {
         try {
-            console.log(`START GAME REQUEST RECEIVED for room ${roomId}`);
-            console.log(`Requested by session ID: ${sessionId}`);
-            console.log(`Selected difficulty: ${difficulty || 'mixed'}`);
-            console.log(`Selected rounds: ${rounds || 5}`);
-            console.log(`Socket ID: ${socket.id}`);
-            
-            // Get the game state
             const game = gameManager.getGameState(roomId);
             if (!game) {
-                console.error(`Game with ID ${roomId} not found`);
                 throw new Error(`Game with ID ${roomId} not found`);
             }
-            
-            console.log(`Game found:`, JSON.stringify(game, null, 2));
-            console.log(`Host ID: ${game.host}, User ID: ${sessionId}`);
-            console.log(`Host match? ${game.host === sessionId}`);
-            
+
+            const requesterId = sessionId || socket.data.sessionId || socket.id;
+            if (game.host !== requesterId) {
+                throw new Error('Only the host can start the game');
+            }
+
             // Update game settings with the selected options
-            let settingsUpdated = false;
-            
             if (difficulty && game.difficulty !== difficulty) {
                 await gameManager.updateGameSettings(roomId, { difficulty });
-                settingsUpdated = true;
             }
-            
-            if (rounds && [5, 8, 10].includes(rounds) && game.totalRounds !== rounds) {
+
+            if (rounds && [3, 5, 7, 10].includes(rounds) && game.totalRounds !== rounds) {
                 await gameManager.updateGameSettings(roomId, { rounds });
-                settingsUpdated = true;
             }
-            
+
             // Start the game
             await gameManager.startGame(roomId);
             console.log(`Game ${roomId} successfully started`);
@@ -548,14 +538,10 @@ io.on('connection', (socket) => {
         }
     });
     
-    // HANDLE WORD ANNOUNCEMENT
-    // This is handled differently in GameManager - the words are pre-selected
-    // So we don't need this event handler anymore
-    
     // HANDLE PLAYER ATTEMPT
     socket.on('player_attempt', async ({ roomId, attempt, sessionId }) => {
         try {
-            await gameManager.processAttempt(roomId, sessionId || socket.id, attempt);
+            await gameManager.processAttempt(roomId, sessionId || socket.data.sessionId || socket.id, attempt);
         } catch (error) {
             console.error(`Error processing attempt: ${error.message}`);
             socket.emit('error', { message: error.message });
@@ -563,8 +549,16 @@ io.on('connection', (socket) => {
     });
     
     // HANDLE GAME END
-    socket.on('game_end', async ({ roomId }) => {
+    socket.on('game_end', async ({ roomId, sessionId }) => {
         try {
+            const game = gameManager.getGameState(roomId);
+            if (!game) {
+                throw new Error(`Game with ID ${roomId} not found`);
+            }
+            const requesterId = sessionId || socket.data.sessionId || socket.id;
+            if (game.host !== requesterId) {
+                throw new Error('Only the host can end the game');
+            }
             await gameManager.endGame(roomId);
         } catch (error) {
             console.error(`Error ending game: ${error.message}`);
@@ -575,29 +569,22 @@ io.on('connection', (socket) => {
     // HANDLE DISCONNECTING
     socket.on('disconnect', async () => {
         console.log('User disconnected:', socket.id);
-        await gameManager.handleDisconnect(socket.id);
+        const playerId = socket.data.sessionId || socket.id;
+        await gameManager.handleDisconnect(playerId);
     });
 
-    // USER RECONNECTION
-    socket.on('user_connected', async ({ sessionId, username }) => {
-        // Keep your existing user reconnection logic
-    });
-
-    // Add this to your server.js socket handlers
-    socket.on('test_connection', (data) => {
-      console.log('Received test message:', data);
-      socket.emit('test_response', { 
-        received: data,
-        serverTime: new Date().toISOString(),
-        socketId: socket.id
-      });
-    });
-
-    // Add this to your server.js socket handlers
-    socket.on('join_room', ({ roomId }) => {
-      socket.join(roomId);
-      socket.emit('join_room_success', { roomId });
-      console.log(`Socket ${socket.id} joined room ${roomId}`);
+    // Join socket room only if caller is a member of that game
+    socket.on('join_room', ({ roomId, sessionId }) => {
+      const normalizedRoomId = roomId?.toUpperCase();
+      const game = gameManager.getGameState(normalizedRoomId);
+      const requesterId = sessionId || socket.data.sessionId || socket.id;
+      if (!game || !game.players.some(p => p.id === requesterId)) {
+        socket.emit('error', { message: 'Not authorized to join this room' });
+        return;
+      }
+      socket.join(normalizedRoomId);
+      socket.emit('join_room_success', { roomId: normalizedRoomId });
+      console.log(`Socket ${socket.id} joined room ${normalizedRoomId}`);
     });
 
     // Add to your server.js socket handlers
@@ -675,5 +662,3 @@ const PORT = process.env.PORT || 4000;
 server.listen(PORT, () => {
   console.log(`Server running on port ${PORT}`);
 });
-
-// test comment

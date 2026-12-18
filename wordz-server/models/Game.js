@@ -61,18 +61,3 @@ const GameSchema = new mongoose.Schema({
 });
 
 module.exports = mongoose.model('Game', GameSchema);
-
-// And update this field whenever the game is updated:
-// In your updateGameInDb method:
-async function updateGameInDb(roomId, update) {
-  try {
-    await Game.findOneAndUpdate(
-      { roomId }, 
-      { ...update, lastUpdated: new Date() }
-    );
-    return true;
-  } catch (error) {
-    console.error('Error updating game in database:', error);
-    return false;
-  }
-}

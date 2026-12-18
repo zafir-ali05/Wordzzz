@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Geist, Geist_Mono, Varela_Round } from "next/font/google";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -9,6 +9,12 @@ const geistSans = Geist({
 
 const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
+  subsets: ["latin"],
+});
+
+const varelaRound = Varela_Round({
+  weight: "400",
+  variable: "--font-varela-round",
   subsets: ["latin"],
 });
 
@@ -27,11 +33,9 @@ export default function RootLayout({
       <head>
         {/* Preload background image */}
         <link rel="preload" href="/images/background.png" as="image" />
-        {/* Import Varela Round font for skribbl.io style */}
-        <link href="https://fonts.googleapis.com/css2?family=Varela+Round&display=swap" rel="stylesheet" />
       </head>
       <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased`}
+        className={`${geistSans.variable} ${geistMono.variable} ${varelaRound.variable} antialiased`}
       >
         {children}
       </body>

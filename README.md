@@ -16,45 +16,57 @@ A real-time multiplayer spelling bee game where players take turns spelling word
 
 ### Prerequisites
 
-- Node.js (v14 or newer)
+- Node.js (v20 or newer)
 - MongoDB database
-- npm or yarn package manager
+- npm
 
 ### Installation
 
 1. Clone the repository
    ```bash
-   git clone https://github.com/yourusername/wordz-spelling-bee.git
-   cd wordz-spelling-bee
+   git clone <your-repo-url>
+   cd Wordzzz
    ```
 
 2. Install dependencies for both client and server
    ```bash
-   # Server dependencies
-   cd server
+   # Frontend dependencies (repo root)
    npm install
 
-   # Client dependencies
-   cd ../client
+   # Server dependencies
+   cd wordz-server
    npm install
    ```
 
 3. Set up environment variables
-   - Create a `.env` file in the server directory
-   - Add your MongoDB connection string and other configs
+   - Create a `.env` file in `wordz-server/` with:
+     ```env
+     MONGO_URI=your_mongodb_connection_string
+     CLIENT_URL=http://localhost:3000
+     PORT=4000
+     ```
+   - Create a `.env.local` file in the repo root with:
+     ```env
+     NEXT_PUBLIC_SERVER_URL=http://localhost:4000
+     ```
 
-4. Start the development servers
+4. Seed the word database (first time only)
    ```bash
-   # Start the server
-   cd server
+   cd wordz-server
+   npm run seed-words
+   ```
+
+5. Start the development servers
+   ```bash
+   # Start the backend server
+   cd wordz-server
    npm run dev
 
-   # In another terminal, start the client
-   cd client
+   # In another terminal, start the Next.js frontend (from repo root)
    npm run dev
    ```
 
-5. Open your browser and navigate to `http://localhost:3000`
+6. Open your browser and navigate to `http://localhost:3000`
 
 ## 🎮 How to Play
 

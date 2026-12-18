@@ -10,7 +10,7 @@
   --card-bg: #ffffff;
   --button-shadow: 0 4px 0 0 rgba(0, 0, 0, 0.2);
   --card-shadow: 0 6px 0 0 rgba(0, 0, 0, 0.2);
-  --font-family: 'Varela Round', 'Comic Sans MS', 'Arial Rounded MT Bold', sans-serif;
+  --font-family: var(--font-varela-round), 'Varela Round', 'Comic Sans MS', 'Arial Rounded MT Bold', sans-serif;
   --text-color: #000000; /* Default text color */
   --text-secondary: #333333; /* Secondary text color */
   --text-tertiary: #555555; /* For less important text */
@@ -93,6 +93,10 @@ body {
 }
 
 /* Button variants */
+.skribbl-button-primary {
+  background-color: var(--primary-color);
+}
+
 .skribbl-button-success {
   background-color: var(--success-color);
 }
@@ -176,6 +180,11 @@ body {
 .skribbl-badge-you {
   background-color: #9b59b6;
   color: white;
+}
+
+.skribbl-badge-success {
+  background-color: var(--success-color);
+  color: #000;
 }
 
 /* Message boxes */

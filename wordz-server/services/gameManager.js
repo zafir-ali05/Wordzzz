@@ -11,9 +11,13 @@ class GameManager {
   // Consistent method for updating a game in the database
   async updateGameInDb(roomId, update) {
     try {
+      const dbUpdate = update.$push || update.$set
+        ? { ...update, $set: { ...(update.$set || {}), lastUpdated: new Date() } }
+        : { ...update, lastUpdated: new Date() };
+
       await Game.findOneAndUpdate(
-        { roomId }, 
-        update
+        { roomId },
+        dbUpdate
       );
       return true;
     } catch (error) {
@@ -457,7 +461,13 @@ class GameManager {
       }
       
       console.log(`Ending game ${roomId}`);
-      
+
+      // Clear any active turn timer
+      if (game.timer) {
+        clearInterval(game.timer);
+        game.timer = null;
+      }
+
       // Update game status
       game.status = 'completed';
       
@@ -493,15 +503,16 @@ class GameManager {
   }
   
   // Handle player disconnect
-  async handleDisconnect(socketId) {
-    console.log(`Handling disconnect for socket ${socketId}`);
+  async handleDisconnect(playerId) {
+    if (!playerId) return;
+    console.log(`Handling disconnect for player ${playerId}`);
     
     // Find all games this player is in
     for (const roomId in this.activeGames) {
       const game = this.activeGames[roomId];
       
       // Find if player is in this game
-      const playerIndex = game.players.findIndex(p => p.id === socketId);
+      const playerIndex = game.players.findIndex(p => p.id === playerId);
       
       if (playerIndex !== -1) {
         console.log(`Player found in game ${roomId}, handling disconnect`);
@@ -513,6 +524,10 @@ class GameManager {
           
           // If no players left, delete the game
           if (game.players.length === 0) {
+            if (game.timer) {
+              clearInterval(game.timer);
+              game.timer = null;
+            }
             delete this.activeGames[roomId];
             
             // Delete from database
@@ -521,14 +536,14 @@ class GameManager {
             console.log(`Game ${roomId} deleted as no players remain`);
           } else {
             // If host left, assign new host
-            if (game.host === socketId) {
+            if (game.host === playerId) {
               game.host = game.players[0].id;
               console.log(`New host assigned for game ${roomId}: ${game.players[0].username}`);
             }
             
             // Notify remaining players
             this.io.to(roomId).emit('player_left', {
-              playerId: socketId,
+              playerId,
               game: this.getGameState(roomId)
             });
             

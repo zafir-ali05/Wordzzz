@@ -1,6 +1,6 @@
 'use client'; // This is needed for client-side components in Next.js App Router
 
-import { useState, useEffect, FormEvent } from 'react';
+import { useState, useEffect, useRef, FormEvent } from 'react';
 import io, { Socket } from 'socket.io-client';
 import GameSounds from './utils/sounds';
 import Timer from './components/Timer';
@@ -40,13 +40,11 @@ export default function Home() {
   // State with proper TypeScript types
   const [username, setUsername] = useState<string>('');
   const [sessionId, setSessionId] = useState<string>('');
-  const [socket, setSocket] = useState<Socket | null>(null);
   const [screen, setScreen] = useState<'welcome' | 'lobby' | 'waiting' | 'game' | 'victory'>('welcome');
   const [gameCode, setGameCode] = useState<string>('');
   const [currentGame, setCurrentGame] = useState<Game | null>(null);
   const [errorMessage, setErrorMessage] = useState<string>('');
   const [isLoading, setIsLoading] = useState(false);
-  const [gameResult, setGameResult] = useState<{ roomId?: string; game?: Game; error?: string } | null>(null);
   const [creatingGame, setCreatingGame] = useState(false);
   const [sessionLoading, setSessionLoading] = useState(true);
   const [currentWord, setCurrentWord] = useState<string>('');
@@ -68,7 +66,25 @@ export default function Home() {
   const [gameRounds, setGameRounds] = useState<number>(5); // Default to 5 rounds
   const [winner, setWinner] = useState<Player | null>(null);
 
-  // Verify existing session on mount
+  // Refs to avoid stale closures inside Socket.IO event listeners
+  const socketRef = useRef<Socket | null>(null);
+  const sessionIdRef = useRef<string>(sessionId);
+  const currentGameRef = useRef<Game | null>(currentGame);
+  const speechEnabledRef = useRef<boolean>(speechEnabled);
+
+  useEffect(() => {
+    sessionIdRef.current = sessionId;
+  }, [sessionId]);
+
+  useEffect(() => {
+    currentGameRef.current = currentGame;
+  }, [currentGame]);
+
+  useEffect(() => {
+    speechEnabledRef.current = speechEnabled;
+  }, [speechEnabled]);
+
+  // Verify existing session once on mount
   useEffect(() => {
     const verifySession = async () => {
       setSessionLoading(true);
@@ -95,10 +111,9 @@ export default function Home() {
           setSessionId(data.sessionId);
           setScreen('lobby');
           
-          // Update socket connection with session info
-          if (socket) {
-            socket.auth = { sessionId: data.sessionId };
-            socket.disconnect().connect();
+          // Update socket connection with session info if needed
+          if (socketRef.current) {
+            socketRef.current.auth = { sessionId: data.sessionId };
           }
         } else {
           // Session is invalid or expired, clear it
@@ -113,7 +128,7 @@ export default function Home() {
     };
     
     verifySession();
-  }, [socket]);
+  }, []);
 
   // Connect to socket on component mount
   useEffect(() => {
@@ -131,7 +146,9 @@ export default function Home() {
       auth: storedSessionId ? { sessionId: storedSessionId } : {}
     });
     
-    setSocket(newSocket);
+    socketRef.current = newSocket;
+
+    let pronounceTimeout: ReturnType<typeof setTimeout> | null = null;
 
     // Debug socket connection and events
     newSocket.on('connect', () => {
@@ -141,14 +158,6 @@ export default function Home() {
     newSocket.on('disconnect', (reason) => {
       console.log('Socket disconnected:', reason);
     });
-
-    // // Log all incoming socket events
-    // const originalOnevent = newSocket.onevent;
-    // newSocket.onevent = function(packet) {
-    //   const args = packet.data || [];
-    //   console.log('Socket event received:', args[0], args.slice(1));
-    //   originalOnevent.call(this, packet);
-    // };
 
     // Socket event listeners
     newSocket.on('user_registered', (data: { sessionId: string }) => {
@@ -167,9 +176,13 @@ export default function Home() {
       setCurrentGame(data.game);
       
       // If the joining player is the current user, switch to waiting room screen
-      if (data.player.id === sessionId) {
+      if (data.player.id === sessionIdRef.current) {
         setScreen('waiting');
       }
+    });
+
+    newSocket.on('player_left', (data: { playerId: string; game: Game }) => {
+      setCurrentGame(data.game);
     });
 
     newSocket.on('game_joined', (data: { game: Game }) => {
@@ -199,33 +212,32 @@ export default function Home() {
       setWordDefinition(data.definition);
       setPartOfSpeech(data.partOfSpeech);
       
-      // Determine if current user is active player
-      const isActivePlayer = sessionId === currentGame?.players[currentGame?.currentTurn]?.id;
-      
+      if (pronounceTimeout) {
+        clearTimeout(pronounceTimeout);
+      }
+
       // Auto-pronounce the word with a 1-second delay
       // For active player, this is critical since they can't see the word!
-      setTimeout(() => {
-        if (speechEnabled) {
+      pronounceTimeout = setTimeout(() => {
+        if (speechEnabledRef.current) {
           speakWord(data.word);
-          console.log('Auto-pronouncing word:', data.word);
         }
-      }, 1000); // 1 second delay
+      }, 1000);
     });
 
     // Timer updates
     newSocket.on('timer_update', (data) => {
       setTimeRemaining(data.timeRemaining);
       
-      // Play timer sound when 10 seconds remain
+      // Play timer sound when 11 seconds remain
       if (data.timeRemaining === 11) {
         GameSounds.playTimer();
-        console.log('Timer warning sound played - 11 seconds remaining');
       }
     });
 
     // Attempt results include more details
     newSocket.on('attempt_result', (data) => {
-      const { playerId, playerName, word, attempt, correct, timedOut, definition } = data;
+      const { playerId, playerName, word, attempt, correct, timedOut } = data;
       setAttemptResult({ playerId, playerName, word, attempt, correct, timedOut });
       
       if (correct) {
@@ -239,23 +251,12 @@ export default function Home() {
 
     // Game started event
     newSocket.on('game_started', (data: { game: Game; activePlayer: Player }) => {
-      console.log('Game started event received:', data);
       setCurrentGame(data.game);
-      
-      // Check if we are the active player
-      const isActivePlayer = data.activePlayer.id === sessionId;
-      
-      // Switch to game screen
       setScreen('game');
       
-      // If there's a word, set it
       if (data.game.currentWord) {
         setCurrentWord(data.game.currentWord);
       }
-      
-      // Additional logs to debug
-      console.log(`Current user is ${isActivePlayer ? 'active' : 'inactive'} player`);
-      console.log(`Game state:`, data.game);
     });
 
     // Round completed event
@@ -276,62 +277,40 @@ export default function Home() {
       setMessage(`Game over! ${data.winner.username} wins with ${data.winner.score} points!`);
       
       // Play victory sound
-      playVictorySound();
+      GameSounds.playVictory();
       
       // Switch to victory screen instead of automatically going to lobby
       setScreen('victory');
     });
 
-    // Then add this listener in your socket setup
-    newSocket.on('test_response', (data) => {
-      console.log('Received test response:', data);
-    });
-
-    // Add this to your useEffect in page.tsx
-    newSocket.on('room_status', (data) => {
-      console.log('Room status received:', data);
-    });
-
-    // Add this in your page.tsx
-    newSocket.on('auth_status', (data) => {
-      console.log('Socket auth status:', data);
-    });
-
-    // Add this to your socket event listeners
     newSocket.on('check_room_response', (data) => {
-      console.log('Room status:', data);
-      
-      // Early return if any condition isn't met
-      if (!data.members || data.members.length === 0 || !currentGame) {
+      const activeGame = currentGameRef.current;
+      if (!data.members || data.members.length === 0 || !activeGame) {
         return;
       }
       
-      // At this point TypeScript knows all conditions are met
-      const currentPlayers = currentGame.players.map(p => p.id);
-      const roomMemberIds: string[] = data.members.map((m: { sessionId?: string; id?: string }) => m.sessionId || m.id).filter(Boolean);
+      const currentPlayers = activeGame.players.map(p => p.id);
+      const roomMemberIds: string[] = data.members
+        .map((m: { sessionId?: string; id?: string }) => m.sessionId || m.id)
+        .filter((id: string | undefined): id is string => Boolean(id));
       
       const needsUpdate = roomMemberIds.some(id => !currentPlayers.includes(id));
       
       if (needsUpdate) {
-        console.log('Detected players in room not in game state, requesting update');
-        newSocket.emit('request_game_state', { roomId: currentGame.roomId });
+        newSocket.emit('request_game_state', { roomId: activeGame.roomId });
       }
     });
 
     // Add handler for game state updates
     newSocket.on('game_state_update', (data) => {
-      console.log('Received game state update:', data);
       if (data.game) {
         setCurrentGame(data.game);
       }
     });
 
-    // Add this to your socket event listeners in useEffect
-    newSocket.on('game_settings_updated', (data: { game: Game; settings: any }) => {
-      console.log('Game settings updated:', data);
+    newSocket.on('game_settings_updated', (data: { game: Game; settings: { difficulty?: string; rounds?: number } }) => {
       setCurrentGame(data.game);
       
-      // Update the local difficulty state if it was changed
       if (data.settings.difficulty) {
         setWordDifficulty(data.settings.difficulty);
       }
@@ -343,39 +322,30 @@ export default function Home() {
 
     // Clean up on component unmount
     return () => {
+      if (pronounceTimeout) {
+        clearTimeout(pronounceTimeout);
+      }
       newSocket.disconnect();
+      socketRef.current = null;
     };
   }, []);
-
-  // Function to play victory sound
-  const playVictorySound = () => {
-    try {
-      const audio = new Audio('/sounds/victory.mp3');
-      audio.play().catch(e => console.error('Error playing victory sound:', e));
-    } catch (error) {
-      console.error('Failed to play victory sound:', error);
-    }
-  };
 
   // Add this useEffect to poll for game state updates
   useEffect(() => {
     // Skip if not in waiting room or no current game
-    if (screen !== 'waiting' || !currentGame?.roomId || !socket) {
+    if (screen !== 'waiting' || !currentGame?.roomId) {
       return;
     }
     
-    console.log('Setting up polling for game state updates');
-    
     // Poll every 3 seconds
     const interval = setInterval(() => {
-      console.log('Polling for game state updates');
-      socket.emit('check_room', { roomId: currentGame.roomId });
+      socketRef.current?.emit('check_room', { roomId: currentGame.roomId });
     }, 3000);
     
     return () => {
       clearInterval(interval);
     };
-  }, [screen, currentGame?.roomId, socket]);
+  }, [screen, currentGame?.roomId]);
 
   // Handle username submission
   const handleUsernameSubmit = async (e: FormEvent) => {
@@ -409,9 +379,9 @@ export default function Home() {
         localStorage.setItem('wordzUsername', username);
         
         // Update socket connection with session info
-        if (socket) {
-          socket.auth = { sessionId: data.sessionId };
-          socket.disconnect().connect();
+        if (socketRef.current) {
+          socketRef.current.auth = { sessionId: data.sessionId };
+          socketRef.current.disconnect().connect();
         }
       } catch (error) {
         console.error('Registration error:', error);
@@ -431,21 +401,21 @@ export default function Home() {
     setScreen('welcome');
     
     // Reconnect socket without auth
-    if (socket) {
-      socket.auth = {};
-      socket.disconnect().connect();
+    if (socketRef.current) {
+      socketRef.current.auth = {};
+      socketRef.current.disconnect().connect();
     }
   };
 
   // Update the handleCreateGame function
   const handleCreateGame = async () => {
     if (!sessionId) {
-      setGameResult({ error: 'You must register before creating a game' });
+      setErrorMessage('You must register before creating a game');
       return;
     }
   
     setCreatingGame(true);
-    setGameResult(null);
+    setErrorMessage('');
   
     try {
       const response = await fetch(getApiUrl('/api/games'), {
@@ -465,22 +435,20 @@ export default function Home() {
         throw new Error(data.error || 'Failed to create game');
       }
       
-      setGameResult(data);
       setCurrentGame(data.game);
       setGameCode(data.roomId);
       setScreen('waiting');
       
       // CRITICAL: Make the host explicitly join the room after creating the game
-      if (socket) {
-        console.log(`Host joining room ${data.roomId}`);
-        socket.emit('join_room', { roomId: data.roomId });
+      if (socketRef.current) {
+        socketRef.current.emit('join_room', { roomId: data.roomId, sessionId });
       }
       
       // Store game code for easy access
       localStorage.setItem('wordzLastGameRoom', data.roomId);
     } catch (error) {
       console.error('Game creation error:', error);
-      setGameResult({ error: error instanceof Error ? error.message : 'Unknown error occurred' });
+      setErrorMessage(error instanceof Error ? error.message : 'Unknown error occurred');
     } finally {
       setCreatingGame(false);
     }
@@ -489,18 +457,14 @@ export default function Home() {
   // Handle joining a game
   const handleJoinGame = (e: FormEvent) => {
     e.preventDefault();
-    if (socket && gameCode) {
-      console.log('Joining game:', gameCode);
+    if (socketRef.current && gameCode) {
       setErrorMessage(''); // Clear any previous errors
       
-      socket.emit('join_game', { 
+      socketRef.current.emit('join_game', { 
         roomId: gameCode, 
         username,
-        sessionId // Make sure to send the sessionId
+        sessionId
       });
-      
-      // Listen for the response (success or error)
-      // The player_joined event will handle the success case
     }
   };
 
@@ -508,8 +472,8 @@ export default function Home() {
   const handleSpellingAttempt = (e: FormEvent) => {
     e.preventDefault();
     
-    if (socket && currentGame && spellAttempt.trim()) {
-      socket.emit('player_attempt', {
+    if (socketRef.current && currentGame && spellAttempt.trim()) {
+      socketRef.current.emit('player_attempt', {
         roomId: currentGame.roomId,
         sessionId,
         attempt: spellAttempt.trim()
@@ -522,42 +486,18 @@ export default function Home() {
 
   // Handle starting the game
   const handleStartGame = () => {
-    console.log("Start game function called");
-    
-    if (!socket) {
-      console.error("No socket connection");
+    const activeSocket = socketRef.current;
+    if (!activeSocket || !currentGame?.roomId || !sessionId) {
       return;
     }
     
-    if (!currentGame?.roomId) {
-      console.error("No game room ID available");
-      return;
-    }
-    
-    if (!sessionId) {
-      console.error("No session ID available");
-      return;
-    }
-    
-    // Log everything in a simple format
-    console.log("Preparing to emit game_start with:", {
-      roomId: currentGame.roomId,
-      sessionId: sessionId,
-      difficulty: wordDifficulty,
-      rounds: gameRounds,
-      socket_connected: socket.connected,
-      socket_id: socket.id
-    });
-    
-    // Use a very simple emission with try-catch
     try {
-      socket.emit("game_start", {
+      activeSocket.emit("game_start", {
         roomId: currentGame.roomId,
         sessionId: sessionId,
         difficulty: wordDifficulty,
         rounds: gameRounds
       });
-      console.log("Emission completed");
     } catch (err) {
       console.error("Socket emission error:", err);
     }
@@ -576,8 +516,8 @@ export default function Home() {
     setWordDifficulty(difficulty);
     
     // If we're in a game, update the server
-    if (currentGame && socket) {
-      socket.emit('update_game_settings', {
+    if (currentGame && socketRef.current) {
+      socketRef.current.emit('update_game_settings', {
         roomId: currentGame.roomId,
         settings: {
           difficulty: difficulty
@@ -588,11 +528,10 @@ export default function Home() {
 
   // Add a function to handle rounds changes
   const handleRoundsChange = (rounds: number) => {
-    console.log('Changing rounds to:', rounds);
     setGameRounds(rounds);
     
-    if (socket && currentGame?.roomId) {
-      socket.emit('update_game_settings', {
+    if (socketRef.current && currentGame?.roomId) {
+      socketRef.current.emit('update_game_settings', {
         roomId: currentGame.roomId,
         settings: {
           rounds: rounds
@@ -704,25 +643,6 @@ export default function Home() {
             
             <div className="skribbl-card p-8 relative">
               <h1 className="skribbl-header">Waiting Room</h1>
-              
-              {/* Debug button at the top right */}
-              {/* <div className="absolute top-4 right-4">
-                <button 
-                  onClick={() => {
-                    console.log("Debug info:", {
-                      socketId: socket?.id,
-                      socketConnected: socket?.connected,
-                      sessionId,
-                      gameHost: currentGame?.host,
-                      isHost: currentGame?.host === sessionId,
-                      players: currentGame?.players
-                    });
-                  }}
-                  className="text-xs text-black hover:text-gray-600"
-                >
-                  Debug
-                </button>
-              </div> */}
               
               <div className="flex flex-col md:flex-row gap-6">
                 {/* Players list on the left */}
@@ -876,7 +796,7 @@ export default function Home() {
                     {currentGame && currentGame.players && currentGame.players[currentGame.currentTurn] && (
                       <p className="font-medium">
                         Current player: <span className="font-bold">{currentGame.players[currentGame.currentTurn].username}</span>
-                        {isActivePlayer && <span className="ml-2 skribbl-badge skribbl-badge-you">You're up!</span>}
+                        {isActivePlayer && <span className="ml-2 skribbl-badge skribbl-badge-you">You&apos;re up!</span>}
                       </p>
                     )}
                   </div>
@@ -920,7 +840,7 @@ export default function Home() {
                   {attemptResult && (
                     <div className={`mb-8 skribbl-message ${attemptResult.correct ? 'skribbl-message-success' : 'skribbl-message-error'}`}>
                       <p className="font-semibold">
-                        {attemptResult.playerName}'s attempt:
+                        {attemptResult.playerName}&apos;s attempt:
                       </p>
                       <p className="my-1">
                         Word: <span className="font-medium">{attemptResult.word}</span>
@@ -1065,8 +985,3 @@ export default function Home() {
     </div>
   );
 }
-
-
-//test comment
-//test comment 2
-//test comment 3

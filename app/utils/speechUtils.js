@@ -26,8 +26,8 @@ export const speakWord = (word, options = {}) => {
   // Speak the word
   window.speechSynthesis.speak(utterance);
   
-  // For expert words, also spell it out after a short delay
-  if (isExpertWord && options.spellOut !== false) {
+  // Only spell out the word when explicitly requested
+  if (options.spellOut === true) {
     const delay = word.length * 250 + 800; // Calculate delay based on word length
     setTimeout(() => {
       spellOutWord(word);
@@ -50,7 +50,7 @@ export const spellOutWord = (word) => {
   window.speechSynthesis.speak(intro);
   
   // Then spell out each letter with pauses
-  Array.from(word).forEach((letter, index) => {
+  Array.from(word).forEach((letter) => {
     const utterance = new SpeechSynthesisUtterance(letter);
     utterance.rate = 0.9;
     // Add a slight pause between letters
