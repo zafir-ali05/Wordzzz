@@ -1,7 +1,6 @@
-'use client'; // This is needed for client-side components in Next.js App Router
+'use client';
 
-import { useState, useEffect, useRef, FormEvent } from 'react';
-import io, { Socket } from 'socket.io-client';
+import { useState, useEffect, useRef, useCallback, FormEvent } from 'react';
 import GameSounds from './utils/sounds';
 import Timer from './components/Timer';
 import WordDisplay from './components/WordDisplay';
@@ -10,34 +9,46 @@ import DifficultySelector from './components/DifficultySelector';
 import RoundSelector from './components/RoundSelector';
 import GameTitle from './components/GameTitle';
 
-// Define interfaces for TypeScript
 interface Player {
   id: string;
   username: string;
   score: number;
 }
 
+interface AttemptResult {
+  id: number;
+  playerId: string;
+  playerName: string;
+  word: string;
+  attempt: string;
+  correct: boolean;
+  timedOut: boolean;
+}
+
 interface Game {
   roomId: string;
   host: string;
   players: Player[];
-  status: string;
+  status: 'waiting' | 'playing' | 'completed';
   currentRound: number;
   totalRounds: number;
+  difficulty: string;
   currentTurn: number;
+  turnSequence: number;
+  timeRemaining: number;
   currentWord?: string;
-  guessedWords: string[];
-  roundWords: string[];
+  currentDefinition?: string;
+  currentPartOfSpeech?: string;
+  lastAttemptResult?: AttemptResult | null;
+  winner?: Player | null;
 }
 
-// Add this helper function near the top of the file after imports
 const getApiUrl = (path: string): string => {
-  const baseUrl = process.env.NEXT_PUBLIC_SERVER_URL || 'https://wordz-production.up.railway.app';
+  const baseUrl = (process.env.NEXT_PUBLIC_SERVER_URL || '').replace(/\/$/, '');
   return `${baseUrl}${path}`;
 };
 
 export default function Home() {
-  // State with proper TypeScript types
   const [username, setUsername] = useState<string>('');
   const [sessionId, setSessionId] = useState<string>('');
   const [screen, setScreen] = useState<'welcome' | 'lobby' | 'waiting' | 'game' | 'victory'>('welcome');
@@ -46,43 +57,127 @@ export default function Home() {
   const [errorMessage, setErrorMessage] = useState<string>('');
   const [isLoading, setIsLoading] = useState(false);
   const [creatingGame, setCreatingGame] = useState(false);
+  const [submittingAttempt, setSubmittingAttempt] = useState(false);
   const [sessionLoading, setSessionLoading] = useState(true);
   const [currentWord, setCurrentWord] = useState<string>('');
   const [wordDefinition, setWordDefinition] = useState<string>('');
   const [partOfSpeech, setPartOfSpeech] = useState<string>('');
   const [timeRemaining, setTimeRemaining] = useState<number>(0);
-  const [attemptResult, setAttemptResult] = useState<{
-    playerId: string;
-    playerName: string;
-    word: string;
-    attempt: string;
-    correct: boolean;
-    timedOut: boolean;
-  } | null>(null);
+  const [attemptResult, setAttemptResult] = useState<AttemptResult | null>(null);
   const [message, setMessage] = useState<string>('');
   const [spellAttempt, setSpellAttempt] = useState<string>('');
   const [speechEnabled, setSpeechEnabled] = useState<boolean>(true);
   const [wordDifficulty, setWordDifficulty] = useState<string>('mixed');
-  const [gameRounds, setGameRounds] = useState<number>(5); // Default to 5 rounds
+  const [gameRounds, setGameRounds] = useState<number>(5);
   const [winner, setWinner] = useState<Player | null>(null);
 
-  // Refs to avoid stale closures inside Socket.IO event listeners
-  const socketRef = useRef<Socket | null>(null);
-  const sessionIdRef = useRef<string>(sessionId);
-  const currentGameRef = useRef<Game | null>(currentGame);
   const speechEnabledRef = useRef<boolean>(speechEnabled);
-
-  useEffect(() => {
-    sessionIdRef.current = sessionId;
-  }, [sessionId]);
-
-  useEffect(() => {
-    currentGameRef.current = currentGame;
-  }, [currentGame]);
+  const lastTurnSeqRef = useRef<number>(0);
+  const lastAttemptIdRef = useRef<number>(0);
+  const lastTimerWarnSeqRef = useRef<number>(0);
+  const completedRoomRef = useRef<string>('');
+  const pronounceTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     speechEnabledRef.current = speechEnabled;
   }, [speechEnabled]);
+
+  useEffect(() => {
+    GameSounds.initialize();
+    return () => {
+      if (pronounceTimeoutRef.current) {
+        clearTimeout(pronounceTimeoutRef.current);
+      }
+    };
+  }, []);
+
+  const resetGameTracking = useCallback(() => {
+    lastTurnSeqRef.current = 0;
+    lastAttemptIdRef.current = 0;
+    lastTimerWarnSeqRef.current = 0;
+    completedRoomRef.current = '';
+    if (pronounceTimeoutRef.current) {
+      clearTimeout(pronounceTimeoutRef.current);
+      pronounceTimeoutRef.current = null;
+    }
+    setCurrentWord('');
+    setWordDefinition('');
+    setPartOfSpeech('');
+    setAttemptResult(null);
+    setMessage('');
+    setTimeRemaining(0);
+    setWinner(null);
+  }, []);
+
+  const applyGameState = useCallback((game: Game) => {
+    setCurrentGame(game);
+    setTimeRemaining(game.timeRemaining ?? 0);
+
+    if (game.status === 'waiting') {
+      if (game.difficulty) setWordDifficulty(game.difficulty);
+      if (game.totalRounds) setGameRounds(game.totalRounds);
+    }
+
+    if (game.lastAttemptResult && game.lastAttemptResult.id !== lastAttemptIdRef.current) {
+      lastAttemptIdRef.current = game.lastAttemptResult.id;
+      setAttemptResult(game.lastAttemptResult);
+
+      if (game.lastAttemptResult.correct) {
+        GameSounds.playCorrect();
+        setMessage('');
+      } else if (game.lastAttemptResult.timedOut) {
+        setMessage(`Time's up! The word was "${game.lastAttemptResult.word}"`);
+      } else {
+        GameSounds.playIncorrect();
+        setMessage('');
+      }
+    }
+
+    if (game.status === 'playing') {
+      setScreen('game');
+      setCurrentWord(game.currentWord || '');
+      setWordDefinition(game.currentDefinition || '');
+      setPartOfSpeech(game.currentPartOfSpeech || '');
+
+      if (game.turnSequence && game.turnSequence !== lastTurnSeqRef.current) {
+        lastTurnSeqRef.current = game.turnSequence;
+
+        if (pronounceTimeoutRef.current) {
+          clearTimeout(pronounceTimeoutRef.current);
+        }
+
+        const wordToSpeak = game.currentWord;
+        if (wordToSpeak) {
+          pronounceTimeoutRef.current = setTimeout(() => {
+            if (speechEnabledRef.current) {
+              speakWord(wordToSpeak);
+            }
+          }, 1000);
+        }
+      }
+
+      if (
+        game.timeRemaining > 0 &&
+        game.timeRemaining <= 11 &&
+        game.turnSequence &&
+        lastTimerWarnSeqRef.current !== game.turnSequence
+      ) {
+        lastTimerWarnSeqRef.current = game.turnSequence;
+        GameSounds.playTimer();
+      }
+    } else if (game.status === 'completed') {
+      if (completedRoomRef.current !== game.roomId) {
+        completedRoomRef.current = game.roomId;
+        const gameWinner = game.winner || null;
+        setWinner(gameWinner);
+        if (gameWinner) {
+          setMessage(`Game over! ${gameWinner.username} wins with ${gameWinner.score} points!`);
+        }
+        GameSounds.playVictory();
+        setScreen('victory');
+      }
+    }
+  }, []);
 
   // Verify existing session once on mount
   useEffect(() => {
@@ -90,33 +185,24 @@ export default function Home() {
       setSessionLoading(true);
       try {
         const storedSessionId = localStorage.getItem('wordzSessionId');
-        
         if (!storedSessionId) {
           setSessionLoading(false);
           return;
         }
-        
-        // Verify the session with the server
+
         const response = await fetch(getApiUrl('/api/sessions/verify'), {
           headers: {
-            'x-session-id': storedSessionId
-          }
+            'x-session-id': storedSessionId,
+          },
         });
-        
+
         const data = await response.json();
-        
+
         if (response.ok && data.valid) {
-          // Session is valid
           setUsername(data.username);
           setSessionId(data.sessionId);
           setScreen('lobby');
-          
-          // Update socket connection with session info if needed
-          if (socketRef.current) {
-            socketRef.current.auth = { sessionId: data.sessionId };
-          }
         } else {
-          // Session is invalid or expired, clear it
           localStorage.removeItem('wordzSessionId');
           localStorage.removeItem('wordzUsername');
         }
@@ -126,228 +212,46 @@ export default function Home() {
         setSessionLoading(false);
       }
     };
-    
+
     verifySession();
   }, []);
 
-  // Connect to socket on component mount
+  // Poll game state while in waiting room or active game
   useEffect(() => {
-    // Initialize sounds
-    GameSounds.initialize();
-
-    // Get stored session before connecting
-    const storedSessionId = localStorage.getItem('wordzSessionId');
-    
-    // Update this URL to your Railway backend
-    const socketUrl = process.env.NEXT_PUBLIC_SERVER_URL || 'https://wordz-production.up.railway.app';
-    
-    // Connect to the socket server with session if available
-    const newSocket = io(socketUrl, {
-      auth: storedSessionId ? { sessionId: storedSessionId } : {}
-    });
-    
-    socketRef.current = newSocket;
-
-    let pronounceTimeout: ReturnType<typeof setTimeout> | null = null;
-
-    // Debug socket connection and events
-    newSocket.on('connect', () => {
-      console.log('Socket connected with ID:', newSocket.id);
-    });
-
-    newSocket.on('disconnect', (reason) => {
-      console.log('Socket disconnected:', reason);
-    });
-
-    // Socket event listeners
-    newSocket.on('user_registered', (data: { sessionId: string }) => {
-      setSessionId(data.sessionId);
-      setScreen('lobby');
-    });
-
-    newSocket.on('game_created', (data: { game: Game; roomId: string }) => {
-      setCurrentGame(data.game);
-      setGameCode(data.roomId);
-      setScreen('waiting');
-    });
-
-    newSocket.on('player_joined', (data: { player: Player; game: Game }) => {
-      console.log('Player joined event received:', data);
-      setCurrentGame(data.game);
-      
-      // If the joining player is the current user, switch to waiting room screen
-      if (data.player.id === sessionIdRef.current) {
-        setScreen('waiting');
-      }
-    });
-
-    newSocket.on('player_left', (data: { playerId: string; game: Game }) => {
-      setCurrentGame(data.game);
-    });
-
-    newSocket.on('game_joined', (data: { game: Game }) => {
-      console.log('Successfully joined game:', data);
-      setCurrentGame(data.game);
-      setGameCode(data.game.roomId);
-      setScreen('waiting');
-    });
-
-    newSocket.on('error', (data: { message: string }) => {
-      setErrorMessage(data.message);
-    });
-    
-    newSocket.on('session_expired', () => {
-      // Handle expired session
-      localStorage.removeItem('wordzSessionId');
-      localStorage.removeItem('wordzUsername');
-      setSessionId('');
-      setUsername('');
-      setScreen('welcome');
-      setErrorMessage('Your session has expired. Please log in again.');
-    });
-
-    // Words are now revealed to all players with auto-pronunciation
-    newSocket.on('word_revealed', (data) => {
-      setCurrentWord(data.word);
-      setWordDefinition(data.definition);
-      setPartOfSpeech(data.partOfSpeech);
-      
-      if (pronounceTimeout) {
-        clearTimeout(pronounceTimeout);
-      }
-
-      // Auto-pronounce the word with a 1-second delay
-      // For active player, this is critical since they can't see the word!
-      pronounceTimeout = setTimeout(() => {
-        if (speechEnabledRef.current) {
-          speakWord(data.word);
-        }
-      }, 1000);
-    });
-
-    // Timer updates
-    newSocket.on('timer_update', (data) => {
-      setTimeRemaining(data.timeRemaining);
-      
-      // Play timer sound when 11 seconds remain
-      if (data.timeRemaining === 11) {
-        GameSounds.playTimer();
-      }
-    });
-
-    // Attempt results include more details
-    newSocket.on('attempt_result', (data) => {
-      const { playerId, playerName, word, attempt, correct, timedOut } = data;
-      setAttemptResult({ playerId, playerName, word, attempt, correct, timedOut });
-      
-      if (correct) {
-        GameSounds.playCorrect();
-      } else if (timedOut) {
-        setMessage(`Time's up! The word was "${word}"`);
-      } else {
-        GameSounds.playIncorrect();
-      }
-    });
-
-    // Game started event
-    newSocket.on('game_started', (data: { game: Game; activePlayer: Player }) => {
-      setCurrentGame(data.game);
-      setScreen('game');
-      
-      if (data.game.currentWord) {
-        setCurrentWord(data.game.currentWord);
-      }
-    });
-
-    // Round completed event
-    newSocket.on('round_completed', (data: { game: Game; nextPlayer: Player }) => {
-      setCurrentGame(data.game);
-      setMessage(`Round complete! ${data.nextPlayer.username}'s turn next.`);
-      // Reset state for next round
-      setCurrentWord('');
-      setWordDefinition('');
-      setPartOfSpeech('');
-      setAttemptResult(null);
-    });
-
-    // Game ended event
-    newSocket.on('game_ended', (data: { game: Game; winner: Player }) => {
-      setCurrentGame(data.game);
-      setWinner(data.winner);
-      setMessage(`Game over! ${data.winner.username} wins with ${data.winner.score} points!`);
-      
-      // Play victory sound
-      GameSounds.playVictory();
-      
-      // Switch to victory screen instead of automatically going to lobby
-      setScreen('victory');
-    });
-
-    newSocket.on('check_room_response', (data) => {
-      const activeGame = currentGameRef.current;
-      if (!data.members || data.members.length === 0 || !activeGame) {
-        return;
-      }
-      
-      const currentPlayers = activeGame.players.map(p => p.id);
-      const roomMemberIds: string[] = data.members
-        .map((m: { sessionId?: string; id?: string }) => m.sessionId || m.id)
-        .filter((id: string | undefined): id is string => Boolean(id));
-      
-      const needsUpdate = roomMemberIds.some(id => !currentPlayers.includes(id));
-      
-      if (needsUpdate) {
-        newSocket.emit('request_game_state', { roomId: activeGame.roomId });
-      }
-    });
-
-    // Add handler for game state updates
-    newSocket.on('game_state_update', (data) => {
-      if (data.game) {
-        setCurrentGame(data.game);
-      }
-    });
-
-    newSocket.on('game_settings_updated', (data: { game: Game; settings: { difficulty?: string; rounds?: number } }) => {
-      setCurrentGame(data.game);
-      
-      if (data.settings.difficulty) {
-        setWordDifficulty(data.settings.difficulty);
-      }
-
-      if (data.settings?.rounds) {
-        setGameRounds(data.settings.rounds);
-      }
-    });
-
-    // Clean up on component unmount
-    return () => {
-      if (pronounceTimeout) {
-        clearTimeout(pronounceTimeout);
-      }
-      newSocket.disconnect();
-      socketRef.current = null;
-    };
-  }, []);
-
-  // Add this useEffect to poll for game state updates
-  useEffect(() => {
-    // Skip if not in waiting room or no current game
-    if (screen !== 'waiting' || !currentGame?.roomId) {
+    if ((screen !== 'waiting' && screen !== 'game') || !currentGame?.roomId) {
       return;
     }
-    
-    // Poll every 3 seconds
-    const interval = setInterval(() => {
-      socketRef.current?.emit('check_room', { roomId: currentGame.roomId });
-    }, 3000);
-    
+
+    const roomId = currentGame.roomId;
+    let cancelled = false;
+    let inFlight = false;
+
+    const poll = async () => {
+      if (inFlight || cancelled) return;
+      inFlight = true;
+      try {
+        const response = await fetch(getApiUrl(`/api/games/${roomId}`), {
+          cache: 'no-store',
+        });
+        if (!response.ok) return;
+        const data = await response.json();
+        if (!cancelled && data.game) {
+          applyGameState(data.game);
+        }
+      } catch (error) {
+        console.error('Error polling game state:', error);
+      } finally {
+        inFlight = false;
+      }
+    };
+
+    const interval = setInterval(poll, 1000);
     return () => {
+      cancelled = true;
       clearInterval(interval);
     };
-  }, [screen, currentGame?.roomId]);
+  }, [screen, currentGame?.roomId, applyGameState]);
 
-  // Handle username submission
   const handleUsernameSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
@@ -355,96 +259,90 @@ export default function Home() {
 
     if (username.trim()) {
       try {
-        // Call API endpoint instead of Socket.IO
         const response = await fetch(getApiUrl('/api/users'), {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
           },
-          body: JSON.stringify({ username }),
+          body: JSON.stringify({ username: username.trim() }),
         });
-        
+
         const data = await response.json();
-        
+
         if (!response.ok) {
           throw new Error(data.error || 'Failed to register');
         }
-        
-        // Update state with response data
+
         setSessionId(data.sessionId);
+        setUsername(data.username);
         setScreen('lobby');
-        
-        // Store session data in localStorage
+
         localStorage.setItem('wordzSessionId', data.sessionId);
-        localStorage.setItem('wordzUsername', username);
-        
-        // Update socket connection with session info
-        if (socketRef.current) {
-          socketRef.current.auth = { sessionId: data.sessionId };
-          socketRef.current.disconnect().connect();
-        }
+        localStorage.setItem('wordzUsername', data.username);
       } catch (error) {
         console.error('Registration error:', error);
         setErrorMessage(error instanceof Error ? error.message : 'Unknown error occurred');
       } finally {
         setIsLoading(false);
       }
+    } else {
+      setIsLoading(false);
     }
   };
 
-  // Handle logout
-  const handleLogout = () => {
+  const handleLogout = async () => {
+    if (currentGame?.roomId && sessionId) {
+      fetch(getApiUrl(`/api/games/${currentGame.roomId}/leave`), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ sessionId }),
+      }).catch(() => {});
+    }
+
     localStorage.removeItem('wordzSessionId');
     localStorage.removeItem('wordzUsername');
+    resetGameTracking();
+    setCurrentGame(null);
+    setGameCode('');
     setSessionId('');
     setUsername('');
     setScreen('welcome');
-    
-    // Reconnect socket without auth
-    if (socketRef.current) {
-      socketRef.current.auth = {};
-      socketRef.current.disconnect().connect();
-    }
   };
 
-  // Update the handleCreateGame function
   const handleCreateGame = async () => {
     if (!sessionId) {
       setErrorMessage('You must register before creating a game');
       return;
     }
-  
+
     setCreatingGame(true);
     setErrorMessage('');
-  
+    resetGameTracking();
+
     try {
       const response = await fetch(getApiUrl('/api/games'), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ 
-          username, 
-          sessionId 
+        body: JSON.stringify({
+          username,
+          sessionId,
         }),
       });
-      
+
       const data = await response.json();
-      
+
       if (!response.ok) {
         throw new Error(data.error || 'Failed to create game');
       }
-      
+
       setCurrentGame(data.game);
       setGameCode(data.roomId);
+      setWordDifficulty(data.game.difficulty || 'mixed');
+      setGameRounds(data.game.totalRounds || 5);
       setScreen('waiting');
-      
-      // CRITICAL: Make the host explicitly join the room after creating the game
-      if (socketRef.current) {
-        socketRef.current.emit('join_room', { roomId: data.roomId, sessionId });
-      }
-      
-      // Store game code for easy access
+
       localStorage.setItem('wordzLastGameRoom', data.roomId);
     } catch (error) {
       console.error('Game creation error:', error);
@@ -454,98 +352,162 @@ export default function Home() {
     }
   };
 
-  // Handle joining a game
-  const handleJoinGame = (e: FormEvent) => {
+  const handleJoinGame = async (e: FormEvent) => {
     e.preventDefault();
-    if (socketRef.current && gameCode) {
-      setErrorMessage(''); // Clear any previous errors
-      
-      socketRef.current.emit('join_game', { 
-        roomId: gameCode, 
-        username,
-        sessionId
-      });
-    }
-  };
+    if (!gameCode.trim() || !sessionId) return;
 
-  // Handle spelling attempt submission
-  const handleSpellingAttempt = (e: FormEvent) => {
-    e.preventDefault();
-    
-    if (socketRef.current && currentGame && spellAttempt.trim()) {
-      socketRef.current.emit('player_attempt', {
-        roomId: currentGame.roomId,
-        sessionId,
-        attempt: spellAttempt.trim()
-      });
-      
-      // Clear the input field after submission
-      setSpellAttempt('');
-    }
-  };
+    setErrorMessage('');
+    resetGameTracking();
 
-  // Handle starting the game
-  const handleStartGame = () => {
-    const activeSocket = socketRef.current;
-    if (!activeSocket || !currentGame?.roomId || !sessionId) {
-      return;
-    }
-    
     try {
-      activeSocket.emit("game_start", {
-        roomId: currentGame.roomId,
-        sessionId: sessionId,
-        difficulty: wordDifficulty,
-        rounds: gameRounds
+      const normalizedCode = gameCode.trim().toUpperCase();
+      const response = await fetch(getApiUrl(`/api/games/${normalizedCode}/join`), {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          username,
+          sessionId,
+        }),
       });
-    } catch (err) {
-      console.error("Socket emission error:", err);
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.error || 'Failed to join game');
+      }
+
+      setGameCode(data.game.roomId);
+      setScreen(data.game.status === 'playing' ? 'game' : 'waiting');
+      applyGameState(data.game);
+    } catch (error) {
+      console.error('Join game error:', error);
+      setErrorMessage(error instanceof Error ? error.message : 'Failed to join game');
     }
   };
 
-  // Add this handler function
+  const handleSpellingAttempt = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!currentGame || !spellAttempt.trim() || submittingAttempt) return;
+
+    setSubmittingAttempt(true);
+    setErrorMessage('');
+    const attempt = spellAttempt.trim();
+    setSpellAttempt('');
+
+    try {
+      const response = await fetch(getApiUrl(`/api/games/${currentGame.roomId}/attempt`), {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          sessionId,
+          attempt,
+        }),
+      });
+
+      const data = await response.json();
+      if (!response.ok) {
+        throw new Error(data.error || 'Failed to submit attempt');
+      }
+
+      if (data.game) {
+        applyGameState(data.game);
+      }
+    } catch (error) {
+      console.error('Attempt error:', error);
+      setErrorMessage(error instanceof Error ? error.message : 'Failed to submit attempt');
+    } finally {
+      setSubmittingAttempt(false);
+    }
+  };
+
+  const handleStartGame = async () => {
+    if (!currentGame?.roomId || !sessionId) return;
+
+    setErrorMessage('');
+    try {
+      const response = await fetch(getApiUrl(`/api/games/${currentGame.roomId}/start`), {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          sessionId,
+          difficulty: wordDifficulty,
+          rounds: gameRounds,
+        }),
+      });
+
+      const data = await response.json();
+      if (!response.ok) {
+        throw new Error(data.error || 'Failed to start game');
+      }
+
+      if (data.game) {
+        applyGameState(data.game);
+      }
+    } catch (error) {
+      console.error('Start game error:', error);
+      setErrorMessage(error instanceof Error ? error.message : 'Failed to start game');
+    }
+  };
+
   const toggleSpeech = () => {
     setSpeechEnabled(!speechEnabled);
-    if (speechEnabled) {
-      window.speechSynthesis.cancel(); // Stop any current speech
+    if (speechEnabled && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
     }
   };
 
-  // Add a function to handle difficulty changes
-  const handleDifficultyChange = (difficulty: string) => {
+  const handleDifficultyChange = async (difficulty: string) => {
     setWordDifficulty(difficulty);
-    
-    // If we're in a game, update the server
-    if (currentGame && socketRef.current) {
-      socketRef.current.emit('update_game_settings', {
-        roomId: currentGame.roomId,
-        settings: {
-          difficulty: difficulty
-        }
+    if (!currentGame?.roomId || !sessionId) return;
+
+    try {
+      const response = await fetch(getApiUrl(`/api/games/${currentGame.roomId}/settings`), {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ sessionId, difficulty }),
       });
+      const data = await response.json();
+      if (response.ok && data.game) {
+        setCurrentGame(data.game);
+      }
+    } catch (error) {
+      console.error('Error updating difficulty:', error);
     }
   };
 
-  // Add a function to handle rounds changes
-  const handleRoundsChange = (rounds: number) => {
+  const handleRoundsChange = async (rounds: number) => {
     setGameRounds(rounds);
-    
-    if (socketRef.current && currentGame?.roomId) {
-      socketRef.current.emit('update_game_settings', {
-        roomId: currentGame.roomId,
-        settings: {
-          rounds: rounds
-        }
+    if (!currentGame?.roomId || !sessionId) return;
+
+    try {
+      const response = await fetch(getApiUrl(`/api/games/${currentGame.roomId}/settings`), {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ sessionId, rounds }),
       });
+      const data = await response.json();
+      if (response.ok && data.game) {
+        setCurrentGame(data.game);
+      }
+    } catch (error) {
+      console.error('Error updating rounds:', error);
     }
   };
 
-  // Handle returning to lobby from victory screen
   const handleReturnToLobby = () => {
+    resetGameTracking();
+    setCurrentGame(null);
+    setGameCode('');
+    setErrorMessage('');
     setScreen('lobby');
   };
 
-  // Render logout button
   const renderLogoutButton = () => (
     <button
       onClick={handleLogout}
@@ -556,14 +518,13 @@ export default function Home() {
     </button>
   );
 
-  // Render based on current screen
   const renderScreen = () => {
     switch (screen) {
       case 'welcome':
         return (
           <>
             <GameTitle className="mb-16" />
-            
+
             <div className="max-w-md mx-auto skribbl-card">
               <form onSubmit={handleUsernameSubmit}>
                 <div className="mb-4">
@@ -597,7 +558,7 @@ export default function Home() {
         return (
           <div className="max-w-md mx-auto">
             <GameTitle />
-            
+
             <div className="skribbl-card p-8">
               <h1 className="skribbl-header">Game Lobby</h1>
               <div className="mb-6">
@@ -640,12 +601,11 @@ export default function Home() {
         return (
           <div className="max-w-5xl mx-auto">
             <GameTitle />
-            
+
             <div className="skribbl-card p-8 relative">
               <h1 className="skribbl-header">Waiting Room</h1>
-              
+
               <div className="flex flex-col md:flex-row gap-6">
-                {/* Players list on the left */}
                 <div className="md:w-1/3">
                   <h2 className="font-semibold mb-2">Players ({currentGame?.players.length || 0}):</h2>
                   <ul className="skribbl-list">
@@ -659,13 +619,10 @@ export default function Home() {
                     ))}
                   </ul>
                 </div>
-                
-                {/* Right side content with game code and settings */}
+
                 <div className="md:w-2/3">
                   <div className="flex flex-col md:flex-row gap-6">
-                    {/* Game code and start button container */}
                     <div className="md:w-1/2 flex flex-col">
-                      {/* Game code section */}
                       <div className="mb-4">
                         <p className="text-center text-black mb-2">Game Code:</p>
                         <div className="skribbl-game-code">{gameCode}</div>
@@ -673,47 +630,40 @@ export default function Home() {
                           Share this code with friends to join your game
                         </p>
                       </div>
-                      
-                      {/* Start Game button only for host, positioned under game code */}
+
                       {currentGame?.host === sessionId && (
                         <div className="mt-auto">
                           <div className="flex justify-center mt-4">
                             <button
                               className="skribbl-button skribbl-button-success w-auto px-8"
                               disabled={currentGame.players.length < 2}
-                              onClick={() => {
-                                console.log(`Starting game with ${gameRounds} rounds and difficulty: ${wordDifficulty}`);
-                                handleStartGame();
-                              }}
+                              onClick={handleStartGame}
                             >
-                              {currentGame.players.length < 2 
-                                ? 'Need at least 2 players' 
+                              {currentGame.players.length < 2
+                                ? 'Need at least 2 players'
                                 : 'Start Game'}
                             </button>
                           </div>
-                          
+
                           <p className="text-xs text-black font-medium mt-2 text-center">
-                            {wordDifficulty !== 'mixed' 
-                              ? `Game will use ${wordDifficulty} difficulty words` 
+                            {wordDifficulty !== 'mixed'
+                              ? `Game will use ${wordDifficulty} difficulty words`
                               : 'Game will use a mix of all difficulty levels'} with {gameRounds} rounds
                           </p>
                         </div>
                       )}
                     </div>
-                    
-                    {/* Game settings section - only visible to host */}
+
                     {currentGame?.host === sessionId && (
                       <div className="md:w-1/2">
                         <div className="skribbl-message h-full">
                           <h2 className="font-semibold mb-4">Game Settings</h2>
-                          
-                          {/* Difficulty selector */}
-                          <DifficultySelector 
-                            onSelect={handleDifficultyChange} 
+
+                          <DifficultySelector
+                            onSelect={handleDifficultyChange}
                             selectedDifficulty={wordDifficulty}
                           />
-                          
-                          {/* Round selector */}
+
                           <RoundSelector
                             onSelect={handleRoundsChange}
                             selectedRounds={gameRounds}
@@ -722,8 +672,7 @@ export default function Home() {
                       </div>
                     )}
                   </div>
-                  
-                  {/* Error message */}
+
                   {errorMessage && (
                     <div className="mt-4 skribbl-message skribbl-message-error">
                       {errorMessage}
@@ -731,22 +680,20 @@ export default function Home() {
                   )}
                 </div>
               </div>
-              
+
               {renderLogoutButton()}
             </div>
           </div>
         );
 
-      case 'game':
-        // Determine if the current user is the active player
+      case 'game': {
         const isActivePlayer = sessionId === currentGame?.players[currentGame?.currentTurn]?.id;
 
         return (
           <div className="max-w-6xl mx-auto">
             <GameTitle />
-            
+
             <div className="flex flex-col md:flex-row gap-6">
-              {/* Player list moved to the left side */}
               <div className="md:w-1/4">
                 <div className="skribbl-card p-4">
                   <h2 className="text-lg font-semibold mb-2">Players</h2>
@@ -767,31 +714,26 @@ export default function Home() {
                   </ul>
                 </div>
               </div>
-              
-              {/* Main game content on the right */}
+
               <div className="md:w-3/4">
                 <div className="skribbl-card p-8 relative">
                   <h1 className="skribbl-header">Spelling Game</h1>
-                  
-                  {/* Round Information */}
+
                   <div className="mb-4 text-center">
                     <p className="text-black font-medium">
                       Round <span className="font-bold">{currentGame?.currentRound || 0}</span> of <span className="font-bold">{currentGame?.totalRounds || 5}</span>
                     </p>
                   </div>
-                  
-                  {/* Timer Visualization */}
+
                   <Timer timeRemaining={timeRemaining} maxTime={30} />
 
-                  {/* Word Display - Now passing isActivePlayer prop */}
-                  <WordDisplay 
-                    word={currentWord} 
-                    partOfSpeech={partOfSpeech} 
+                  <WordDisplay
+                    word={currentWord}
+                    partOfSpeech={partOfSpeech}
                     definition={wordDefinition}
                     isActivePlayer={isActivePlayer}
                   />
-            
-                  {/* Current Player Info */}
+
                   <div className="mb-6 text-center">
                     {currentGame && currentGame.players && currentGame.players[currentGame.currentTurn] && (
                       <p className="font-medium">
@@ -800,8 +742,7 @@ export default function Home() {
                       </p>
                     )}
                   </div>
-                  
-                  {/* Spelling Input (only show for current player) */}
+
                   {isActivePlayer && (
                     <form onSubmit={handleSpellingAttempt} className="mb-8">
                       <div className="mb-4">
@@ -823,20 +764,19 @@ export default function Home() {
                       <button
                         type="submit"
                         className="w-full skribbl-button"
+                        disabled={submittingAttempt}
                       >
-                        Submit
+                        {submittingAttempt ? 'Submitting...' : 'Submit'}
                       </button>
                     </form>
                   )}
 
-                  {/* For non-active players, show a waiting message */}
                   {!isActivePlayer && (
                     <div className="mb-8 skribbl-message skribbl-message-info text-center">
                       <p>Waiting for {currentGame?.players[currentGame?.currentTurn]?.username} to spell the word...</p>
                     </div>
                   )}
-                  
-                  {/* Attempt Results */}
+
                   {attemptResult && (
                     <div className={`mb-8 skribbl-message ${attemptResult.correct ? 'skribbl-message-success' : 'skribbl-message-error'}`}>
                       <p className="font-semibold">
@@ -849,24 +789,28 @@ export default function Home() {
                         Spelling: <span className={`font-medium ${attemptResult.correct ? 'text-green-600' : 'text-red-600'}`}>{attemptResult.attempt}</span>
                       </p>
                       <p className={`mt-2 ${attemptResult.correct ? 'text-green-600' : 'text-red-600'}`}>
-                        {attemptResult.correct ? 'Correct!' : attemptResult.timedOut ? 'Time\'s up!' : 'Incorrect'}
+                        {attemptResult.correct ? 'Correct!' : attemptResult.timedOut ? "Time's up!" : 'Incorrect'}
                       </p>
                     </div>
                   )}
-                  
-                  {/* Message Display */}
+
                   {message && (
                     <div className="mb-8 skribbl-message skribbl-message-info">
                       <p className="text-black">{message}</p>
                     </div>
                   )}
-            
-                  {/* Sound toggle button */}
+
+                  {errorMessage && (
+                    <div className="mb-8 skribbl-message skribbl-message-error">
+                      <p className="text-black">{errorMessage}</p>
+                    </div>
+                  )}
+
                   <div className="absolute top-4 right-4">
-                    <button 
+                    <button
                       onClick={toggleSpeech}
                       className="p-2 rounded-full bg-gray-100 hover:bg-gray-200 border-2 border-black"
-                      title={speechEnabled ? "Mute pronunciation" : "Enable pronunciation"}
+                      title={speechEnabled ? 'Mute pronunciation' : 'Enable pronunciation'}
                     >
                       {speechEnabled ? (
                         <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
@@ -884,15 +828,16 @@ export default function Home() {
             </div>
           </div>
         );
+      }
 
       case 'victory':
         return (
           <div className="max-w-5xl mx-auto">
             <GameTitle />
-            
+
             <div className="skribbl-card p-8 relative">
               <h1 className="skribbl-header mb-6">Game Over!</h1>
-              
+
               <div className="flex flex-col items-center mb-8">
                 <div className="mb-6">
                   <div className="relative inline-block">
@@ -904,7 +849,7 @@ export default function Home() {
                     </div>
                   </div>
                 </div>
-                
+
                 <h2 className="text-2xl font-bold mb-2">
                   🎉 {winner?.username} wins! 🎉
                 </h2>
@@ -912,8 +857,7 @@ export default function Home() {
                   Final score: <span className="font-bold">{winner?.score}</span> points
                 </p>
               </div>
-              
-              {/* Player rankings */}
+
               <div className="mb-8">
                 <h3 className="font-semibold mb-3 text-lg">Final Rankings</h3>
                 <ul className="skribbl-list">
@@ -941,16 +885,15 @@ export default function Home() {
                     ))}
                 </ul>
               </div>
-              
-              {/* Action buttons */}
+
               <div className="flex flex-col sm:flex-row justify-center gap-4">
-                <button 
+                <button
                   onClick={handleReturnToLobby}
                   className="skribbl-button skribbl-button-primary w-full sm:w-auto"
                 >
                   Return to Lobby
                 </button>
-                <button 
+                <button
                   onClick={handleLogout}
                   className="skribbl-button skribbl-button-secondary w-full sm:w-auto"
                 >
@@ -966,7 +909,6 @@ export default function Home() {
     }
   };
 
-  // Add a session indicator in your render
   if (sessionLoading) {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center p-4">

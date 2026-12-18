@@ -1,63 +1,114 @@
 const mongoose = require('mongoose');
 
+const WordItemSchema = new mongoose.Schema(
+  {
+    word: { type: String, required: true },
+    definition: { type: String, default: 'No definition available' },
+    partOfSpeech: { type: String, default: 'noun' },
+  },
+  { _id: false }
+);
+
+const AttemptResultSchema = new mongoose.Schema(
+  {
+    id: Number,
+    playerId: String,
+    playerName: String,
+    word: String,
+    attempt: String,
+    correct: Boolean,
+    timedOut: Boolean,
+    definition: String,
+    partOfSpeech: String,
+  },
+  { _id: false }
+);
+
 const GameSchema = new mongoose.Schema({
   roomId: {
     type: String,
     required: true,
-    unique: true
+    unique: true,
   },
   host: {
     type: String,
-    required: true
+    required: true,
   },
-  players: [{
-    sessionId: String,
-    username: String,
-    score: { type: Number, default: 0 }
-  }],
+  players: [
+    {
+      sessionId: String,
+      username: String,
+      score: { type: Number, default: 0 },
+    },
+  ],
   status: {
     type: String,
     enum: ['waiting', 'playing', 'completed'],
-    default: 'waiting'
+    default: 'waiting',
   },
   currentRound: {
     type: Number,
-    default: 0
+    default: 0,
   },
   totalRounds: {
     type: Number,
-    default: 5
+    default: 5,
+  },
+  maxPlayers: {
+    type: Number,
+    default: 8,
   },
   currentTurn: {
     type: Number,
-    default: null
+    default: null,
+  },
+  turnSequence: {
+    type: Number,
+    default: 0,
+  },
+  turnEndsAt: {
+    type: Date,
+    default: null,
   },
   currentWord: {
     type: String,
-    default: null
+    default: null,
   },
-  guessedWords: {
-    type: [String],
-    default: []
+  currentDefinition: {
+    type: String,
+    default: '',
+  },
+  currentPartOfSpeech: {
+    type: String,
+    default: '',
   },
   roundWords: {
-    type: [String],
-    default: []
+    type: [WordItemSchema],
+    default: [],
   },
-  createdAt: {
-    type: Date,
-    default: Date.now
+  lastAttemptResult: {
+    type: AttemptResultSchema,
+    default: null,
   },
-  lastUpdated: {
-    type: Date,
-    default: Date.now,
-    index: { expires: '24h' } // Delete games after 24 hours of inactivity
+  winner: {
+    id: String,
+    username: String,
+    score: Number,
   },
   difficulty: {
     type: String,
     enum: ['easy', 'medium', 'hard', 'expert', 'mixed'],
-    default: 'mixed'
-  }
+    default: 'mixed',
+  },
+  createdAt: {
+    type: Date,
+    default: Date.now,
+  },
+  lastUpdated: {
+    type: Date,
+    default: Date.now,
+    index: { expires: '24h' },
+  },
 });
 
-module.exports = mongoose.model('Game', GameSchema);
+module.exports = mongoose.models.Game || mongoose.model('Game', GameSchema);

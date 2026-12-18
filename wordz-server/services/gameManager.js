@@ -1,570 +1,391 @@
-// services/GameManager.js
+const crypto = require('crypto');
 const Game = require('../models/Game');
-const WordService = require('../services/wordService');
+const WordService = require('./wordService');
 
-class GameManager {
-  constructor(io) {
-    this.io = io;
-    this.activeGames = {}; // Store active games in memory for fast access
-  }
+const TURN_DURATION_MS = 30 * 1000;
+const VALID_DIFFICULTIES = ['easy', 'medium', 'hard', 'expert', 'mixed'];
+const VALID_ROUNDS = [3, 5, 7, 10];
 
-  // Consistent method for updating a game in the database
-  async updateGameInDb(roomId, update) {
-    try {
-      const dbUpdate = update.$push || update.$set
-        ? { ...update, $set: { ...(update.$set || {}), lastUpdated: new Date() } }
-        : { ...update, lastUpdated: new Date() };
-
-      await Game.findOneAndUpdate(
-        { roomId },
-        dbUpdate
-      );
-      return true;
-    } catch (error) {
-      console.error('Error updating game in database:', error);
-      // Continue game logic even if DB update fails
-      return false;
+function computeWinner(players) {
+  if (!players || players.length === 0) return null;
+  let winner = players[0];
+  for (const player of players) {
+    if (player.score > winner.score) {
+      winner = player;
     }
   }
-  
-  // Create a new game
-  async createGame(hostId, username, settings = {}) {
-    try {
-      console.log(`Creating game with host ${username} (${hostId})`);
-      
-      // Generate a unique room ID
-      const roomId = Math.random().toString(36).substring(2, 8).toUpperCase();
-      
-      // Use consistent ID format - store hostId directly
-      this.activeGames[roomId] = {
-        roomId,
-        host: hostId,  // Explicitly store the hostId as provided
-        players: [{ id: hostId, username, score: 0 }],
-        status: 'waiting',
-        currentRound: 0,
-        totalRounds: settings.rounds || 5,
-        maxPlayers: settings.maxPlayers || 8,
-        difficulty: settings.difficulty || 'mixed', // Store difficulty setting
-        currentTurn: null,
-        currentWord: null,
-        guessedWords: [],
-        roundWords: []
-      };
-      
-      // Create game in database with same host ID
-      const game = new Game({
-        roomId,
-        host: hostId,  // Use the same hostId for DB
-        players: [
-          {
-            sessionId: hostId,  // Store as sessionId in DB schema
-            username,
-            score: 0
-          }
-        ],
-        status: 'waiting',
-        currentRound: 0,
-        totalRounds: settings.rounds || 5,
-        difficulty: settings.difficulty || 'mixed' // Store difficulty in DB
-      });
-      
-      await game.save();
-      console.log(`Game created: ${roomId} by ${username} (${hostId})`);
-      return roomId;
-    } catch (error) {
-      console.error('Error creating game:', error);
-      throw error;
-    }
-  }
-  
-  // Add a method to update game settings
-  async updateGameSettings(roomId, settings) {
-    try {
-      const game = this.activeGames[roomId];
-      if (!game) {
-        throw new Error(`Game with ID ${roomId} not found`);
-      }
-      
-      // Track if we need to update the database
-      let needsDbUpdate = false;
-      let dbUpdate = {};
-      
-      // Update difficulty if provided
-      if (settings.difficulty) {
-        game.difficulty = settings.difficulty;
-        dbUpdate.difficulty = settings.difficulty;
-        needsDbUpdate = true;
-        console.log(`Game ${roomId} difficulty updated to ${settings.difficulty}`);
-      }
-      
-      // Update rounds if provided
-      if (settings.rounds && [3, 5, 7, 10].includes(settings.rounds)) {
-        game.totalRounds = settings.rounds;
-        dbUpdate.totalRounds = settings.rounds;
-        needsDbUpdate = true;
-        console.log(`Game ${roomId} rounds updated to ${settings.rounds}`);
-      }
-      
-      // Update in database if needed
-      if (needsDbUpdate) {
-        await this.updateGameInDb(roomId, dbUpdate);
-      }
-      
-      return true;
-    } catch (error) {
-      console.error('Error updating game settings:', error);
-      throw error;
-    }
-  }
+  return {
+    id: winner.sessionId,
+    username: winner.username,
+    score: winner.score,
+  };
+}
 
-  // Get the current state of a game
-  getGameState(roomId) {
-    const game = this.activeGames[roomId];
-    
-    if (!game) {
-      return null;
-    }
-    
-    // Return a safe version without the sensitive word information
+function serializeGame(dbGame) {
+  if (!dbGame) return null;
+  const game = typeof dbGame.toObject === 'function' ? dbGame.toObject() : dbGame;
+  const now = Date.now();
+  const timeRemaining =
+    game.status === 'playing' && game.turnEndsAt
+      ? Math.max(0, Math.ceil((new Date(game.turnEndsAt).getTime() - now) / 1000))
+      : 0;
+
+  return {
+    roomId: game.roomId,
+    status: game.status,
+    host: game.host,
+    players: (game.players || []).map((p) => ({
+      id: p.sessionId,
+      username: p.username,
+      score: p.score,
+    })),
+    currentRound: game.currentRound,
+    totalRounds: game.totalRounds,
+    difficulty: game.difficulty,
+    currentTurn: game.currentTurn,
+    turnSequence: game.turnSequence || 0,
+    timeRemaining,
+    currentWord: game.currentWord || '',
+    currentDefinition: game.currentDefinition || '',
+    currentPartOfSpeech: game.currentPartOfSpeech || '',
+    lastAttemptResult: game.lastAttemptResult || null,
+    winner: game.winner || null,
+  };
+}
+
+function buildNextTurnUpdate(game, players, attemptResult) {
+  const nextTurn = (game.currentTurn + 1) % players.length;
+  const nextRound = nextTurn === 0 ? game.currentRound + 1 : game.currentRound;
+  const nextSequence = (game.turnSequence || 0) + 1;
+
+  const wordIndex = (nextRound - 1) * players.length + nextTurn;
+  const isFinished =
+    nextRound > game.totalRounds || wordIndex >= (game.roundWords || []).length;
+
+  if (isFinished) {
     return {
-      roomId: game.roomId,
-      status: game.status,
-      host: game.host,
-      players: game.players,
-      currentRound: game.currentRound,
-      totalRounds: game.totalRounds,
-      currentTurn: game.currentTurn,
-      timeRemaining: game.timeRemaining || 0
+      players,
+      status: 'completed',
+      turnSequence: nextSequence,
+      turnEndsAt: null,
+      lastAttemptResult: attemptResult,
+      winner: computeWinner(players),
+      lastUpdated: new Date(),
     };
   }
-  
-  // Join an existing game
-  async joinGame(roomId, sessionId, username) {
-    try {
-      console.log(`${username} (${sessionId}) is joining game ${roomId}`);
-      
-      // Check if game exists
-      const game = this.activeGames[roomId];
-      if (!game) {
-        throw new Error(`Game with ID ${roomId} not found`);
-      }
-      
-      // Check game status
-      if (game.status !== 'waiting') {
-        throw new Error('This game has already started');
-      }
-      
-      // Check if player is already in the game
-      const existingPlayer = game.players.find(player => player.id === sessionId);
-      if (existingPlayer) {
-        // Player already joined, just return the game
-        return game;
-      }
-      
-      // Check if game is full
-      const maxPlayers = game.maxPlayers || 8;
-      if (game.players.length >= maxPlayers) {
-        throw new Error('Game is full');
-      }
-      
-      // Add player to game
-      const newPlayer = { id: sessionId, username, score: 0 };
-      game.players.push(newPlayer);
-      
-      // Update in database
-      await this.updateGameInDb(roomId, {
-        $push: { players: { sessionId, username, score: 0 } }
-      });
-      
-      console.log(`${username} joined game ${roomId}`);
-      return game;
-    } catch (error) {
-      console.error('Error joining game:', error);
-      throw error;
-    }
-  }
-  
-  // Start the game
-  async startGame(roomId) {
-    try {
-      console.log(`Starting game ${roomId}`);
-      
-      // Check if game exists
-      const game = this.activeGames[roomId];
-      if (!game) {
-        throw new Error(`Game with ID ${roomId} not found`);
-      }
-      
-      // Check if enough players
-      if (game.players.length < 2) {
-        throw new Error('Need at least 2 players to start a game');
-      }
-      
-      // Update game status
-      game.status = 'playing';
-      game.currentRound = 1;
-      game.currentTurn = 0;
-      
-      // Get words for the game using the selected difficulty
-      const wordCount = game.totalRounds * game.players.length;
-      const difficulty = game.difficulty || 'mixed';
-      
-      console.log(`Fetching ${wordCount} words with difficulty: ${difficulty}`);
-      
-      try {
-        // Pass the game's difficulty to the WordService
-        const gameWords = await WordService.getGameWords(wordCount, difficulty, false);
-        console.log(`Successfully fetched ${gameWords.length} words`);
-        
-        // Store the words in the game object
-        game.roundWords = gameWords.map(word => ({
-          word: word.word,
-          definition: word.definition || "No definition available",
-          partOfSpeech: word.partOfSpeech || "noun"
-        }));
-        
-        // Select first word
-        const firstWord = game.roundWords[0];
-        game.currentWord = firstWord.word;
-        
-        // Update in database
-        await this.updateGameInDb(roomId, {
-          status: 'playing',
-          currentRound: 1,
-          currentTurn: 0,
-          currentWord: firstWord.word
-        });
-        
-        // Notify all clients that the game has started
-        this.io.to(roomId).emit('game_started', {
-          game: this.getGameState(roomId),
-          activePlayer: game.players[game.currentTurn]
-        });
-        
-        // Start the timer for this turn
-        this.startTurnTimer(roomId);
-        
-        // Emit word to clients
-        this.io.to(roomId).emit('word_revealed', {
-          word: firstWord.word,
-          definition: firstWord.definition,
-          partOfSpeech: firstWord.partOfSpeech
-        });
-        
-        console.log(`Game ${roomId} started successfully`);
-        return true;
-      } catch (error) {
-        console.error(`Error fetching words: ${error.message}`);
-        throw new Error(`Failed to start game: Could not fetch words`);
-      }
-    } catch (error) {
-      console.error(`Error in GameManager.startGame:`, error);
-      throw error;
-    }
-  }
-  
-  // Start the timer for the current turn
-  startTurnTimer(roomId, turnTime = 30) {
-    const game = this.activeGames[roomId];
-    if (!game) return;
-    
-    console.log(`Starting timer for game ${roomId}`);
-    
-    // Clear any existing timer
-    if (game.timer) {
-      clearInterval(game.timer);
-    }
-    
-    // Set initial time
-    game.timeRemaining = turnTime;
-    
-    // Emit initial time
-    this.io.to(roomId).emit('timer_update', { 
-      timeRemaining: game.timeRemaining 
+
+  const nextWord = game.roundWords[wordIndex];
+  return {
+    players,
+    currentTurn: nextTurn,
+    currentRound: nextRound,
+    turnSequence: nextSequence,
+    turnEndsAt: new Date(Date.now() + TURN_DURATION_MS),
+    currentWord: nextWord.word,
+    currentDefinition: nextWord.definition || 'No definition available',
+    currentPartOfSpeech: nextWord.partOfSpeech || 'noun',
+    lastAttemptResult: attemptResult,
+    lastUpdated: new Date(),
+  };
+}
+
+class GameManager {
+  async createGame(hostId, username, settings = {}) {
+    const roomId = crypto.randomBytes(3).toString('hex').toUpperCase();
+    const rounds = VALID_ROUNDS.includes(settings.rounds) ? settings.rounds : 5;
+    const difficulty = VALID_DIFFICULTIES.includes(settings.difficulty)
+      ? settings.difficulty
+      : 'mixed';
+
+    const game = new Game({
+      roomId,
+      host: hostId,
+      players: [{ sessionId: hostId, username, score: 0 }],
+      status: 'waiting',
+      currentRound: 0,
+      totalRounds: rounds,
+      maxPlayers: settings.maxPlayers || 8,
+      difficulty,
+      turnSequence: 0,
+      lastUpdated: new Date(),
     });
-    
-    // Create timer that ticks every second
-    game.timer = setInterval(() => {
-      // Reduce time by 1 second
-      game.timeRemaining--;
-      
-      // Emit updated time to all clients
-      this.io.to(roomId).emit('timer_update', { 
-        timeRemaining: game.timeRemaining 
-      });
-      
-      // Check if time's up
-      if (game.timeRemaining <= 0) {
-        // Clear the timer
-        clearInterval(game.timer);
-        
-        // Handle time's up - player didn't respond in time
-        this.handleTimeUp(roomId);
-      }
-    }, 1000);
+
+    await game.save();
+    return { roomId, game: serializeGame(game) };
   }
-  
-  // Handle when a player runs out of time
-  async handleTimeUp(roomId) {
-    const game = this.activeGames[roomId];
-    if (!game) return;
-    
-    console.log(`Time's up for game ${roomId}`);
-    
-    // Get current player and word
+
+  async getGameState(roomId) {
+    const normalized = roomId.toUpperCase();
+    let game = await Game.findOne({ roomId: normalized });
+    if (!game) return null;
+
+    // Lazily advance turn if the current turn's deadline has passed
+    if (
+      game.status === 'playing' &&
+      game.turnEndsAt &&
+      Date.now() >= new Date(game.turnEndsAt).getTime()
+    ) {
+      game = await this.handleTimeUp(game);
+    }
+
+    return serializeGame(game);
+  }
+
+  async handleTimeUp(game) {
     const currentPlayer = game.players[game.currentTurn];
-    const currentWord = game.currentWord;
-    
-    // Emit attempt result with timedOut flag
-    this.io.to(roomId).emit('attempt_result', {
-      playerId: currentPlayer.id,
+    if (!currentPlayer) return game;
+
+    const attemptResult = {
+      id: game.turnSequence || 1,
+      playerId: currentPlayer.sessionId,
       playerName: currentPlayer.username,
-      word: currentWord,
-      attempt: "",
+      word: game.currentWord,
+      attempt: '',
       correct: false,
-      timedOut: true
-    });
-    
-    // Move to next turn
-    await this.advanceToNextTurn(roomId);
-  }
-  
-  // Advance to the next player's turn
-  async advanceToNextTurn(roomId) {
-    const game = this.activeGames[roomId];
-    if (!game) return;
-    
-    console.log(`Advancing to next turn for game ${roomId}`);
-    
-    // Increment turn index, with wraparound
-    game.currentTurn = (game.currentTurn + 1) % game.players.length;
-    
-    // If we've completed a full round of turns
-    if (game.currentTurn === 0) {
-      game.currentRound++;
-      
-      // Check if game is over
-      if (game.currentRound > game.totalRounds) {
-        await this.endGame(roomId);
-        return;
-      }
-    }
-    
-    // Get the next word and player
-    const wordIndex = (game.currentRound - 1) * game.players.length + game.currentTurn;
-    if (wordIndex >= game.roundWords.length) {
-      console.error(`Word index out of bounds: ${wordIndex}`);
-      await this.endGame(roomId);
-      return;
-    }
-    
-    const nextWord = game.roundWords[wordIndex];
-    game.currentWord = nextWord.word;
-    
-    const nextPlayer = game.players[game.currentTurn];
-    
-    // Update database
-    await this.updateGameInDb(roomId, {
-      currentTurn: game.currentTurn,
-      currentRound: game.currentRound,
-      currentWord: nextWord.word
-    });
-    
-    // Emit round completed event
-    this.io.to(roomId).emit('round_completed', {
-      game: this.getGameState(roomId),
-      nextPlayer: nextPlayer
-    });
-    
-    // Emit the new word
-    this.io.to(roomId).emit('word_revealed', {
-      word: nextWord.word,
-      definition: nextWord.definition,
-      partOfSpeech: nextWord.partOfSpeech
-    });
-    
-    // Start new timer for this turn
-    this.startTurnTimer(roomId);
-  }
-  
-  // Process a player's spelling attempt
-  async processAttempt(roomId, playerId, attempt) {
-    try {
-      const game = this.activeGames[roomId];
-      if (!game) {
-        throw new Error(`Game with ID ${roomId} not found`);
-      }
-      
-      // Check if game is in playing state
-      if (game.status !== 'playing') {
-        throw new Error('Game is not in progress');
-      }
-      
-      // Get current player
-      const currentPlayer = game.players[game.currentTurn];
-      if (!currentPlayer || currentPlayer.id !== playerId) {
-        throw new Error('Not your turn');
-      }
-      
-      console.log(`Processing attempt for ${roomId}: ${attempt}`);
-      
-      // Clear the timer
-      if (game.timer) {
-        clearInterval(game.timer);
-      }
-      
-      // Check if attempt is correct
-      const isCorrect = attempt.trim().toLowerCase() === game.currentWord.toLowerCase();
-      
-      // Update score if correct
-      if (isCorrect) {
-        currentPlayer.score += 1;
-        
-        // Update in database
-        await this.updateGameInDb(roomId, {
-          [`players.${game.currentTurn}.score`]: currentPlayer.score
-        });
-      }
-      
-      // Get the current word details
-      const wordIndex = (game.currentRound - 1) * game.players.length + game.currentTurn;
-      const currentWordDetails = game.roundWords[wordIndex];
-      
-      // Emit result to all players
-      this.io.to(roomId).emit('attempt_result', {
-        playerId,
-        playerName: currentPlayer.username,
-        word: game.currentWord,
-        attempt,
-        correct: isCorrect,
-        timedOut: false,
-        definition: currentWordDetails.definition,
-        partOfSpeech: currentWordDetails.partOfSpeech
-      });
-      
-      // Move to next turn
-      await this.advanceToNextTurn(roomId);
-      
-      return isCorrect;
-    } catch (error) {
-      console.error('Error processing attempt:', error);
-      throw error;
-    }
-  }
-  
-  // End the game
-  async endGame(roomId) {
-    try {
-      const game = this.activeGames[roomId];
-      if (!game) {
-        throw new Error(`Game with ID ${roomId} not found`);
-      }
-      
-      console.log(`Ending game ${roomId}`);
+      timedOut: true,
+      definition: game.currentDefinition,
+      partOfSpeech: game.currentPartOfSpeech,
+    };
 
-      // Clear any active turn timer
-      if (game.timer) {
-        clearInterval(game.timer);
-        game.timer = null;
-      }
+    const update = buildNextTurnUpdate(game, game.players, attemptResult);
 
-      // Update game status
-      game.status = 'completed';
-      
-      // Find the winner
-      let winner = game.players[0];
-      for (const player of game.players) {
-        if (player.score > winner.score) {
-          winner = player;
-        }
-      }
-      
-      // Update in database
-      await this.updateGameInDb(roomId, {
-        status: 'completed'
-      });
-      
-      // Emit game ended event
-      this.io.to(roomId).emit('game_ended', {
-        game: this.getGameState(roomId),
-        winner
-      });
-      
-      // Remove game from memory after a delay
-      setTimeout(() => {
-        delete this.activeGames[roomId];
-      }, 60000); // Keep for 1 minute for stats/review
-      
-      return true;
-    } catch (error) {
-      console.error('Error ending game:', error);
-      throw error;
-    }
+    // Optimistic lock on turnSequence prevents duplicate turn advancement from concurrent polls
+    const updated = await Game.findOneAndUpdate(
+      {
+        roomId: game.roomId,
+        status: 'playing',
+        turnSequence: game.turnSequence,
+      },
+      { $set: update },
+      { returnDocument: 'after' }
+    );
+
+    if (updated) return updated;
+    return (await Game.findOne({ roomId: game.roomId })) || game;
   }
-  
-  // Handle player disconnect
-  async handleDisconnect(playerId) {
-    if (!playerId) return;
-    console.log(`Handling disconnect for player ${playerId}`);
-    
-    // Find all games this player is in
-    for (const roomId in this.activeGames) {
-      const game = this.activeGames[roomId];
-      
-      // Find if player is in this game
-      const playerIndex = game.players.findIndex(p => p.id === playerId);
-      
-      if (playerIndex !== -1) {
-        console.log(`Player found in game ${roomId}, handling disconnect`);
-        
-        // If game hasn't started, just remove the player
-        if (game.status === 'waiting') {
-          // Remove player
-          game.players.splice(playerIndex, 1);
-          
-          // If no players left, delete the game
-          if (game.players.length === 0) {
-            if (game.timer) {
-              clearInterval(game.timer);
-              game.timer = null;
-            }
-            delete this.activeGames[roomId];
-            
-            // Delete from database
-            await Game.deleteOne({ roomId });
-            
-            console.log(`Game ${roomId} deleted as no players remain`);
-          } else {
-            // If host left, assign new host
-            if (game.host === playerId) {
-              game.host = game.players[0].id;
-              console.log(`New host assigned for game ${roomId}: ${game.players[0].username}`);
-            }
-            
-            // Notify remaining players
-            this.io.to(roomId).emit('player_left', {
-              playerId,
-              game: this.getGameState(roomId)
-            });
-            
-            // Update database
-            await this.updateGameInDb(roomId, {
-              players: game.players.map(p => ({
-                sessionId: p.id,
-                username: p.username,
-                score: p.score
-              })),
-              host: game.host
-            });
-          }
-        }
-        // If it's an active game and it's this player's turn, advance to next player
-        else if (game.status === 'playing' && game.currentTurn === playerIndex) {
-          console.log(`Active player disconnected from game ${roomId}, advancing turn`);
-          await this.handleTimeUp(roomId);
-        }
-      }
+
+  async joinGame(roomId, sessionId, username) {
+    const normalized = roomId.toUpperCase();
+    const game = await Game.findOne({ roomId: normalized });
+    if (!game) {
+      throw new Error(`Game with ID ${normalized} not found`);
     }
+
+    if (game.status !== 'waiting') {
+      const existing = game.players.find((p) => p.sessionId === sessionId);
+      if (existing) return serializeGame(game);
+      throw new Error('This game has already started');
+    }
+
+    const existingPlayer = game.players.find((p) => p.sessionId === sessionId);
+    if (existingPlayer) {
+      return serializeGame(game);
+    }
+
+    if (game.players.length >= (game.maxPlayers || 8)) {
+      throw new Error('Game is full');
+    }
+
+    game.players.push({ sessionId, username, score: 0 });
+    game.lastUpdated = new Date();
+    await game.save();
+
+    return serializeGame(game);
+  }
+
+  async leaveGame(roomId, sessionId) {
+    const normalized = roomId.toUpperCase();
+    const game = await Game.findOne({ roomId: normalized });
+    if (!game) return null;
+
+    const playerIndex = game.players.findIndex((p) => p.sessionId === sessionId);
+    if (playerIndex === -1) return serializeGame(game);
+
+    if (game.status === 'waiting') {
+      game.players.splice(playerIndex, 1);
+      if (game.players.length === 0) {
+        await Game.deleteOne({ roomId: normalized });
+        return null;
+      }
+      if (game.host === sessionId) {
+        game.host = game.players[0].sessionId;
+      }
+      game.lastUpdated = new Date();
+      await game.save();
+      return serializeGame(game);
+    }
+
+    if (game.status === 'playing' && game.currentTurn === playerIndex) {
+      const updated = await this.handleTimeUp(game);
+      return serializeGame(updated);
+    }
+
+    return serializeGame(game);
+  }
+
+  async updateGameSettings(roomId, sessionId, settings = {}) {
+    const normalized = roomId.toUpperCase();
+    const game = await Game.findOne({ roomId: normalized });
+    if (!game) {
+      throw new Error(`Game with ID ${normalized} not found`);
+    }
+    if (game.host !== sessionId) {
+      throw new Error('Only the host can update game settings');
+    }
+    if (game.status !== 'waiting') {
+      throw new Error('Cannot change settings after the game has started');
+    }
+
+    if (settings.difficulty && VALID_DIFFICULTIES.includes(settings.difficulty)) {
+      game.difficulty = settings.difficulty;
+    }
+    if (settings.rounds && VALID_ROUNDS.includes(settings.rounds)) {
+      game.totalRounds = settings.rounds;
+    }
+
+    game.lastUpdated = new Date();
+    await game.save();
+    return serializeGame(game);
+  }
+
+  async startGame(roomId, sessionId, settings = {}) {
+    const normalized = roomId.toUpperCase();
+    const game = await Game.findOne({ roomId: normalized });
+    if (!game) {
+      throw new Error(`Game with ID ${normalized} not found`);
+    }
+    if (game.host !== sessionId) {
+      throw new Error('Only the host can start the game');
+    }
+    if (game.status !== 'waiting') {
+      throw new Error('Game has already started');
+    }
+    if (game.players.length < 2) {
+      throw new Error('Need at least 2 players to start a game');
+    }
+
+    if (settings.difficulty && VALID_DIFFICULTIES.includes(settings.difficulty)) {
+      game.difficulty = settings.difficulty;
+    }
+    if (settings.rounds && VALID_ROUNDS.includes(settings.rounds)) {
+      game.totalRounds = settings.rounds;
+    }
+
+    const wordCount = game.totalRounds * game.players.length;
+    const gameWords = await WordService.getGameWords(
+      wordCount,
+      game.difficulty || 'mixed',
+      false
+    );
+
+    if (!gameWords || gameWords.length === 0) {
+      throw new Error('Failed to start game: Could not fetch words');
+    }
+
+    const roundWords = gameWords.map((w) => ({
+      word: w.word,
+      definition: w.definition || 'No definition available',
+      partOfSpeech: w.partOfSpeech || 'noun',
+    }));
+
+    const firstWord = roundWords[0];
+    game.status = 'playing';
+    game.currentRound = 1;
+    game.currentTurn = 0;
+    game.turnSequence = 1;
+    game.turnEndsAt = new Date(Date.now() + TURN_DURATION_MS);
+    game.roundWords = roundWords;
+    game.currentWord = firstWord.word;
+    game.currentDefinition = firstWord.definition;
+    game.currentPartOfSpeech = firstWord.partOfSpeech;
+    game.lastAttemptResult = null;
+    game.winner = null;
+    game.lastUpdated = new Date();
+
+    await game.save();
+    return serializeGame(game);
+  }
+
+  async processAttempt(roomId, sessionId, attempt) {
+    const normalized = roomId.toUpperCase();
+    const game = await Game.findOne({ roomId: normalized });
+    if (!game) {
+      throw new Error(`Game with ID ${normalized} not found`);
+    }
+    if (game.status !== 'playing') {
+      throw new Error('Game is not in progress');
+    }
+
+    const currentPlayer = game.players[game.currentTurn];
+    if (!currentPlayer || currentPlayer.sessionId !== sessionId) {
+      throw new Error('Not your turn');
+    }
+
+    // If deadline already elapsed, treat as timeout
+    if (game.turnEndsAt && Date.now() >= new Date(game.turnEndsAt).getTime()) {
+      const timedOutGame = await this.handleTimeUp(game);
+      return { game: serializeGame(timedOutGame), correct: false };
+    }
+
+    const trimmedAttempt = String(attempt || '').trim();
+    const isCorrect =
+      trimmedAttempt.toLowerCase() === (game.currentWord || '').toLowerCase();
+
+    const updatedPlayers = game.players.map((p, idx) => ({
+      sessionId: p.sessionId,
+      username: p.username,
+      score: idx === game.currentTurn && isCorrect ? p.score + 1 : p.score,
+    }));
+
+    const attemptResult = {
+      id: game.turnSequence || 1,
+      playerId: sessionId,
+      playerName: currentPlayer.username,
+      word: game.currentWord,
+      attempt: trimmedAttempt,
+      correct: isCorrect,
+      timedOut: false,
+      definition: game.currentDefinition,
+      partOfSpeech: game.currentPartOfSpeech,
+    };
+
+    const update = buildNextTurnUpdate(game, updatedPlayers, attemptResult);
+
+    const updated = await Game.findOneAndUpdate(
+      {
+        roomId: normalized,
+        status: 'playing',
+        turnSequence: game.turnSequence,
+      },
+      { $set: update },
+      { returnDocument: 'after' }
+    );
+
+    if (!updated) {
+      const latest = await Game.findOne({ roomId: normalized });
+      return { game: serializeGame(latest), correct: false };
+    }
+
+    return { game: serializeGame(updated), correct: isCorrect };
+  }
+
+  async endGame(roomId, sessionId) {
+    const normalized = roomId.toUpperCase();
+    const game = await Game.findOne({ roomId: normalized });
+    if (!game) {
+      throw new Error(`Game with ID ${normalized} not found`);
+    }
+    if (game.host !== sessionId) {
+      throw new Error('Only the host can end the game');
+    }
+
+    game.status = 'completed';
+    game.turnEndsAt = null;
+    game.winner = computeWinner(game.players);
+    game.lastUpdated = new Date();
+    await game.save();
+
+    return serializeGame(game);
   }
 }
 

@@ -29,4 +29,4 @@ const WordSchema = new mongoose.Schema({
     }
   });
 
-    module.exports = mongoose.model('Word', WordSchema);
+module.exports = mongoose.models.Word || mongoose.model('Word', WordSchema);

@@ -5,7 +5,7 @@ A real-time multiplayer spelling bee game where players take turns spelling word
 ## ✨ Features
 
 - 🎲 Create or join game lobbies with custom room codes
-- 👥 Real-time multiplayer with Socket.io
+- 👥 Real-time multiplayer lobbies and live turns
 - 🔊 Text-to-speech pronunciation of words
 - ⏱️ Timed rounds for quick-paced gameplay
 - 📊 Live scoring and player rankings
@@ -58,15 +58,21 @@ A real-time multiplayer spelling bee game where players take turns spelling word
 
 5. Start the development servers
    ```bash
-   # Start the backend server
-   cd wordz-server
-   npm run dev
+   # Option A: Run both services together via Vercel CLI (recommended)
+   vercel dev
 
-   # In another terminal, start the Next.js frontend (from repo root)
+   # Option B: Run services separately
+   # Terminal 1: backend
+   cd wordz-server && npm run dev
+
+   # Terminal 2: frontend (from repo root)
    npm run dev
    ```
 
-6. Open your browser and navigate to `http://localhost:3000`
+6. Deploying to Vercel
+   - Connect this repository to Vercel (multi-service configuration is defined in `vercel.json`).
+   - Add `MONGO_URI` in your Vercel Project Environment Variables.
+   - No `NEXT_PUBLIC_SERVER_URL` is needed on Vercel since `/api/*` is routed to `wordz-server` on the same domain.
 
 ## 🎮 How to Play
 
@@ -82,8 +88,7 @@ A real-time multiplayer spelling bee game where players take turns spelling word
 
 - **Frontend**: Next.js, React, TypeScript, Tailwind CSS
 - **Backend**: Node.js, Express
-- **Real-time Communication**: Socket.io
-- **Database**: MongoDB
+- **Database**: MongoDB (Mongoose)
 - **Speech Synthesis**: Web Speech API
 
 ## 📝 Future Enhancements
